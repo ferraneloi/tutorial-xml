@@ -1,0 +1,683 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Validador XML" activePage="validator">
+  <div class="page-content" style="max-width: 1400px; padding: 1.5rem 2rem;">
+    <!-- Header -->
+    <div style="margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h1 style="font-size:1.8rem;font-weight:800;display:flex;align-items:center;gap:0.6rem;" id="val-title">
+          <span style="color:var(--primary);">&lt;/&gt;</span> Validador de Sintaxi XML
+        </h1>
+        <p style="color:var(--text-secondary);font-size:0.95rem;margin-top:0.3rem;" id="val-subtitle">
+          Analitza el teu document XML per comprovar si és <strong>ben format</strong> i diagnostica qualsevol tipus d'error de sintaxi a l'estil <em>XML Copy Editor</em>.
+        </p>
+      </div>
+
+      <!-- Preset Selector -->
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <label for="sample-select" style="font-size:0.85rem;font-weight:600;color:var(--text-muted);" id="sample-label">Carregar exemple:</label>
+        <select id="sample-select" class="form-select" style="padding:0.45rem 0.75rem;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:0.85rem;">
+          <option value="valid_basic">✓ Document bàsic vàlid</option>
+          <option value="valid_catalog">✓ Catàleg complet amb atributs</option>
+          <option value="err_unclosed">❌ Error: Etiqueta no tancada</option>
+          <option value="err_mismatched">❌ Error: Etiquetes mal imbricades</option>
+          <option value="err_multi_root">❌ Error: Múltiples elements arrel</option>
+          <option value="err_attribute_quotes">❌ Error: Atribut sense cometes</option>
+          <option value="err_ampersand">❌ Error: Caràcter & sense escapar</option>
+          <option value="err_decl_space">❌ Error: Declaració XML mal posicionada</option>
+          <option value="err_comment">❌ Error: Dos guions dins d'un comentari</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Action Toolbar -->
+    <div class="check-bar" style="margin-bottom:1rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="btn-validate">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <span id="btn-validate-text">Validar XML</span>
+      </button>
+      <button class="btn btn-secondary" id="btn-format">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="21" y1="18" x2="3" y2="18"></line></svg>
+        <span id="btn-format-text">Formatar / Indentar</span>
+      </button>
+      <button class="btn btn-ghost" id="btn-copy">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <span id="btn-copy-text">Copiar</span>
+      </button>
+      <button class="btn btn-ghost" id="btn-clear" style="margin-left:auto;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <span id="btn-clear-text">Netejar</span>
+      </button>
+    </div>
+
+    <!-- Two-column workspace -->
+    <div class="editor-preview-split" style="min-height:550px;">
+      <!-- LEFT: Editor -->
+      <div class="editor-pane" style="display:flex;flex-direction:column;">
+        <div class="pane-header" style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div class="pane-header-dot"></div>
+            <span style="font-weight:700;font-size:0.85rem;" id="pane-editor-title">Editor XML</span>
+          </div>
+          <span style="font-size:0.75rem;color:var(--text-muted);" id="cursor-pos">Línia 1, Columna 1</span>
+        </div>
+
+        <div style="position:relative;flex:1;display:flex;background:var(--surface-sunken);min-height:480px;">
+          <!-- Line numbers gutter -->
+          <div id="line-numbers" class="editor-gutter" style="min-height:480px;">
+          </div>
+          <!-- Textarea -->
+          <textarea
+            id="xml-input"
+            class="editor-textarea"
+            placeholder="Escriu o enganxa el teu codi XML aquí..."
+            spellcheck="false"
+            style="flex:1;border:none;border-radius:0;resize:none;padding:1rem;line-height:1.6;font-family:'Source Code Pro','Consolas','Courier New',monospace;font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0;font-size:0.875rem;outline:none;"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- RIGHT: Diagnostic / Inspector -->
+      <div class="preview-pane" style="display:flex;flex-direction:column;">
+        <div class="pane-header" style="background:var(--surface-sunken);display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;gap:0.5rem;" role="tablist">
+            <button class="btn btn-ghost btn-sm active" id="tab-btn-diagnostics" style="font-size:0.75rem;padding:0.25rem 0.6rem;">
+              🔍 <span id="tab-diag-label">Diagnòstic</span>
+            </button>
+            <button class="btn btn-ghost btn-sm" id="tab-btn-tree" style="font-size:0.75rem;padding:0.25rem 0.6rem;">
+              🌳 <span id="tab-tree-label">Arbre DOM</span>
+            </button>
+            <button class="btn btn-ghost btn-sm" id="tab-btn-stats" style="font-size:0.75rem;padding:0.25rem 0.6rem;">
+              📊 <span id="tab-stats-label">Resum</span>
+            </button>
+          </div>
+          <span id="validation-pill" class="badge badge-easy" style="display:none;"></span>
+        </div>
+
+        <!-- Tab 1: Diagnostics -->
+        <div id="tab-diagnostics" style="padding:1.25rem;flex:1;overflow-y:auto;">
+          <div id="empty-state" style="text-align:center;padding:3rem 1rem;color:var(--text-muted);">
+            <div style="font-size:2.5rem;margin-bottom:0.75rem;">📝</div>
+            <h3 style="font-size:1.1rem;color:var(--text-primary);margin-bottom:0.4rem;" id="lbl-awaiting">Validador preparat</h3>
+            <p style="font-size:0.85rem;" id="lbl-awaiting-sub">Fes clic a "Validar XML" per analitzar el contingut de l'editor.</p>
+          </div>
+
+          <!-- Status result container -->
+          <div id="status-container" style="display:none;">
+            <div id="status-banner" style="padding:1rem 1.25rem;border-radius:var(--radius-md);margin-bottom:1.25rem;display:flex;gap:1rem;align-items:flex-start;">
+              <div id="status-icon" style="font-size:1.5rem;line-height:1;"></div>
+              <div>
+                <h3 id="status-title" style="font-size:1.05rem;font-weight:700;margin-bottom:0.25rem;"></h3>
+                <p id="status-desc" style="font-size:0.85rem;margin:0;line-height:1.5;"></p>
+              </div>
+            </div>
+
+            <!-- Errors table/list -->
+            <div id="errors-section" style="display:none;">
+              <h4 style="font-size:0.9rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);font-weight:700;margin-bottom:0.75rem;" id="errors-detail-label">
+                Detall dels errors trobats:
+              </h4>
+              <div id="errors-list" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: DOM Tree -->
+        <div id="tab-tree" style="padding:1.25rem;flex:1;overflow-y:auto;display:none;">
+          <div id="tree-container" style="font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;">
+            <p style="color:var(--text-muted);font-style:italic;" id="tree-empty">Valida un document ben format per veure la seva estructura en arbre.</p>
+          </div>
+        </div>
+
+        <!-- Tab 3: Stats -->
+        <div id="tab-stats" style="padding:1.25rem;flex:1;overflow-y:auto;display:none;">
+          <div class="stats-grid" style="grid-template-columns:repeat(2, 1fr);gap:0.75rem;margin-bottom:1.5rem;">
+            <div class="stat-card" style="padding:1rem;">
+              <span class="stat-value" id="stat-elements" style="font-size:1.4rem;">0</span>
+              <span class="stat-label" id="stat-elements-label">Elements totals</span>
+            </div>
+            <div class="stat-card" style="padding:1rem;">
+              <span class="stat-value" id="stat-attributes" style="font-size:1.4rem;">0</span>
+              <span class="stat-label" id="stat-attributes-label">Atributs totals</span>
+            </div>
+            <div class="stat-card" style="padding:1rem;">
+              <span class="stat-value" id="stat-root" style="font-size:1.1rem;word-break:break-all;">-</span>
+              <span class="stat-label" id="stat-root-label">Element arrel</span>
+            </div>
+            <div class="stat-card" style="padding:1rem;">
+              <span class="stat-value" id="stat-chars" style="font-size:1.4rem;">0</span>
+              <span class="stat-label" id="stat-chars-label">Caràcters</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { validateXml, formatXml, xmlToTree, type XmlTreeNode } from '../utils/xmlValidator';
+  import { getLang } from '../utils/i18n';
+
+  const lang = getLang();
+
+  // Apply initial translations
+  const valTx = {
+    ca: {
+      title: 'Validador de Sintaxi XML',
+      subtitle: "Analitza el teu document XML per comprovar si \u00e9s ben format i diagnostica qualsevol tipus d'error de sintaxi a l'estil XML Copy Editor.",
+      sampleLabel: 'Carregar exemple:',
+      validate: 'Validar XML',
+      format: 'Formatar / Indentar',
+      copy: 'Copiar',
+      clear: 'Netejar',
+      copied: '\u2713 Copiat!',
+      editorTitle: 'Editor XML',
+      tabDiag: 'Diagn\u00f2stic',
+      tabTree: 'Arbre DOM',
+      tabStats: 'Resum',
+      cursorPos: (l: number, c: number) => `L\u00ednia ${l}, Columna ${c}`,
+      placeholder: 'Escriu o enganxa el teu codi XML aqu\u00ed...',
+      treeEmpty: 'Valida un document ben format per veure la seva estructura en arbre.',
+      treeError: "No es pot generar l'arbre DOM perqu\u00e8 el document cont\u00e9 errors de sintaxi.",
+      samples: {
+        valid_basic: '\u2713 Document b\u00e0sic v\u00e0lid',
+        valid_catalog: '\u2713 Cat\u00e0leg complet amb atributs',
+        err_unclosed: '\u274c Error: Etiqueta no tancada',
+        err_mismatched: '\u274c Error: Etiquetes mal imbricades',
+        err_multi_root: '\u274c Error: M\u00faltiples elements arrel',
+        err_attribute_quotes: '\u274c Error: Atribut sense cometes',
+        err_ampersand: '\u274c Error: Car\u00e0cter & sense escapar',
+        err_decl_space: '\u274c Error: Declaraci\u00f3 XML mal posicionada',
+        err_comment: '\u274c Error: Dos guions dins d\u2019un comentari',
+      },
+      wellFormed: 'Document XML Ben Format',
+      withErrors: (n: number) => `S'han trobat ${n} error(s) de sintaxi`,
+      syntaxOk: (root: string) => `El document compleix totes les regles sint\u00e0ctiques d'XML 1.0. T\u00e9 un \u00fanic element arrel (<${root}>) i totes les etiquetes estan ben tancades.`,
+      revise: 'Revisa els detalls a continuaci\u00f3 per corregir el document.',
+      pillOk: '\u2713 Ben format',
+      pillErr: '\u274c Amb errors',
+      goToLine: 'Anar a la l\u00ednia \u2192',
+      errDetail: 'Detall dels errors trobats:',
+      elementsLabel: 'Elements totals',
+      attributesLabel: 'Atributs totals',
+      rootLabel: 'Element arrel',
+      charsLabel: 'Car\u00e0cters',
+    },
+    es: {
+      title: 'Validador de Sintaxis XML',
+      subtitle: 'Analiza tu documento XML para comprobar si est\u00e1 bien formado y diagnostica cualquier tipo de error de sintaxis al estilo XML Copy Editor.',
+      sampleLabel: 'Cargar ejemplo:',
+      validate: 'Validar XML',
+      format: 'Formatear / Indentar',
+      copy: 'Copiar',
+      clear: 'Limpiar',
+      copied: '\u2713 \u00a1Copiado!',
+      editorTitle: 'Editor XML',
+      tabDiag: 'Diagn\u00f3stico',
+      tabTree: '\u00c1rbol DOM',
+      tabStats: 'Resumen',
+      cursorPos: (l: number, c: number) => `L\u00ednea ${l}, Columna ${c}`,
+      placeholder: 'Escribe o pega tu c\u00f3digo XML aqu\u00ed...',
+      treeEmpty: 'Valida un documento bien formado para ver su estructura en \u00e1rbol.',
+      treeError: 'No se puede generar el \u00e1rbol DOM porque el documento contiene errores de sintaxis.',
+      samples: {
+        valid_basic: '\u2713 Documento b\u00e1sico v\u00e1lido',
+        valid_catalog: '\u2713 Cat\u00e1logo completo con atributos',
+        err_unclosed: '\u274c Error: Etiqueta no cerrada',
+        err_mismatched: '\u274c Error: Etiquetas mal anidadas',
+        err_multi_root: '\u274c Error: M\u00faltiples elementos ra\u00edz',
+        err_attribute_quotes: '\u274c Error: Atributo sin comillas',
+        err_ampersand: '\u274c Error: Car\u00e1cter & sin escapar',
+        err_decl_space: '\u274c Error: Declaraci\u00f3n XML mal posicionada',
+        err_comment: '\u274c Error: Dos guiones dentro de un comentario',
+      },
+      wellFormed: 'Documento XML Bien Formado',
+      withErrors: (n: number) => `Se han encontrado ${n} error(es) de sintaxis`,
+      syntaxOk: (root: string) => `El documento cumple todas las reglas sint\u00e1cticas de XML 1.0. Tiene un \u00fanico elemento ra\u00edz (<${root}>) y todas las etiquetas est\u00e1n bien cerradas.`,
+      revise: 'Revisa los detalles a continuaci\u00f3n para corregir el documento.',
+      pillOk: '\u2713 Bien formado',
+      pillErr: '\u274c Con errores',
+      goToLine: 'Ir a la l\u00ednea \u2192',
+      errDetail: 'Detalle de los errores encontrados:',
+      elementsLabel: 'Elementos totales',
+      attributesLabel: 'Atributos totales',
+      rootLabel: 'Elemento ra\u00edz',
+      charsLabel: 'Car\u00e1cteres',
+    },
+  };
+  const vtx = valTx[lang as 'ca' | 'es'] || valTx.ca;
+
+  // Apply static translations
+  const valTitleEl = document.getElementById('val-title');
+  if (valTitleEl) valTitleEl.innerHTML = `<span style="color:var(--primary);">&lt;/&gt;</span> ${vtx.title}`;
+  const valSubEl = document.getElementById('val-subtitle');
+  if (valSubEl) valSubEl.textContent = vtx.subtitle;
+  const sampleLabelEl = document.getElementById('sample-label');
+  if (sampleLabelEl) sampleLabelEl.textContent = vtx.sampleLabel;
+  const btnValidateText = document.getElementById('btn-validate-text');
+  if (btnValidateText) btnValidateText.textContent = vtx.validate;
+  const btnFormatText = document.getElementById('btn-format-text');
+  if (btnFormatText) btnFormatText.textContent = vtx.format;
+  const btnCopyText = document.getElementById('btn-copy-text');
+  if (btnCopyText) btnCopyText.textContent = vtx.copy;
+  const btnClearText = document.getElementById('btn-clear-text');
+  if (btnClearText) btnClearText.textContent = vtx.clear;
+  const paneEditorTitle = document.getElementById('pane-editor-title');
+  if (paneEditorTitle) paneEditorTitle.textContent = vtx.editorTitle;
+  const tabDiagLabel = document.getElementById('tab-diag-label');
+  if (tabDiagLabel) tabDiagLabel.textContent = vtx.tabDiag;
+  const tabTreeLabel = document.getElementById('tab-tree-label');
+  if (tabTreeLabel) tabTreeLabel.textContent = vtx.tabTree;
+  const tabStatsLabel = document.getElementById('tab-stats-label');
+  if (tabStatsLabel) tabStatsLabel.textContent = vtx.tabStats;
+  const treeEmptyEl = document.getElementById('tree-empty');
+  if (treeEmptyEl) treeEmptyEl.textContent = vtx.treeEmpty;
+  const errDetailEl = document.getElementById('errors-detail-label');
+  if (errDetailEl) errDetailEl.textContent = vtx.errDetail;
+
+  // Translate sample selector options
+  const sampleSelectEl = document.getElementById('sample-select') as HTMLSelectElement | null;
+  if (sampleSelectEl) {
+    const optMap = vtx.samples as Record<string, string>;
+    Array.from(sampleSelectEl.options).forEach((opt) => {
+      if (optMap[opt.value]) opt.text = optMap[opt.value];
+    });
+  }
+
+  // Translate stat card labels
+  const statElemLabel = document.getElementById('stat-elements-label');
+  if (statElemLabel) statElemLabel.textContent = vtx.elementsLabel;
+  const statAttrLabel = document.getElementById('stat-attributes-label');
+  if (statAttrLabel) statAttrLabel.textContent = vtx.attributesLabel;
+  const statRootLabel = document.getElementById('stat-root-label');
+  if (statRootLabel) statRootLabel.textContent = vtx.rootLabel;
+  const statCharsLabel = document.getElementById('stat-chars-label');
+  if (statCharsLabel) statCharsLabel.textContent = vtx.charsLabel;
+
+  // Translate textarea placeholder
+  const xmlInputEl = document.getElementById('xml-input') as HTMLTextAreaElement | null;
+  if (xmlInputEl) xmlInputEl.placeholder = vtx.placeholder;
+
+  // Sample documents
+  const SAMPLES: Record<string, string> = {
+    valid_basic: `<?xml version="1.0" encoding="UTF-8"?>
+<llibre>
+  <titol>Tirant lo Blanc</titol>
+  <autor>Joanot Martorell</autor>
+  <any>1490</any>
+</llibre>`,
+
+    valid_catalog: `<?xml version="1.0" encoding="UTF-8"?>
+<botiga nom="Llibreria Central" codi="B-001">
+  <!-- Catàleg de productes per a alumnes -->
+  <producte id="p1" categoria="novel·la">
+    <nom>La plaça del Diamant</nom>
+    <autor>Mercè Rodoreda</autor>
+    <preu moneda="EUR">18.50</preu>
+    <estoc>25</estoc>
+  </producte>
+  <producte id="p2" categoria="poesia">
+    <nom>L'Atlàntida</nom>
+    <autor>Jacint Verdaguer</autor>
+    <preu moneda="EUR">14.00</preu>
+    <estoc>10</estoc>
+  </producte>
+</botiga>`,
+
+    err_unclosed: `<?xml version="1.0" encoding="UTF-8"?>
+<alumnes>
+  <alumne>
+    <nom>Joan</nom>
+    <edat>16
+  </alumne>
+</alumnes>`,
+
+    err_mismatched: `<?xml version="1.0" encoding="UTF-8"?>
+<curs>
+  <assignatura>
+    <nom>Llenguatges de marques</assignatura>
+  </nom>
+</curs>`,
+
+    err_multi_root: `<?xml version="1.0" encoding="UTF-8"?>
+<element1>
+  <text>Primer element</text>
+</element1>
+<element2>
+  <text>Segon element sense pare comú</text>
+</element2>`,
+
+    err_attribute_quotes: `<?xml version="1.0" encoding="UTF-8"?>
+<persona nom="Anna" edat=25>
+  <ciutat>Barcelona</ciutat>
+</persona>`,
+
+    err_ampersand: `<?xml version="1.0" encoding="UTF-8"?>
+<empresa>
+  <nom>Tom & Jerry SL</nom>
+  <activitat>Animació</activitat>
+</empresa>`,
+
+    err_decl_space: `
+<?xml version="1.0" encoding="UTF-8"?>
+<salutacio>
+  <text>Hola món</text>
+</salutacio>`,
+
+    err_comment: `<?xml version="1.0" encoding="UTF-8"?>
+<document>
+  <!-- Comentari amb -- dos guions consecutius -->
+  <dada>Valor</dada>
+</document>`,
+  };
+
+  const xmlInput = document.getElementById('xml-input') as HTMLTextAreaElement;
+  const lineNumbers = document.getElementById('line-numbers') as HTMLElement;
+  const cursorPos = document.getElementById('cursor-pos') as HTMLElement;
+  const sampleSelect = document.getElementById('sample-select') as HTMLSelectElement;
+
+  const btnValidate = document.getElementById('btn-validate');
+  const btnFormat = document.getElementById('btn-format');
+  const btnClear = document.getElementById('btn-clear');
+  const btnCopy = document.getElementById('btn-copy');
+
+  const tabBtnDiag = document.getElementById('tab-btn-diagnostics');
+  const tabBtnTree = document.getElementById('tab-btn-tree');
+  const tabBtnStats = document.getElementById('tab-btn-stats');
+
+  const tabDiag = document.getElementById('tab-diagnostics');
+  const tabTree = document.getElementById('tab-tree');
+  const tabStats = document.getElementById('tab-stats');
+
+  const emptyState = document.getElementById('empty-state');
+  const statusContainer = document.getElementById('status-container');
+  const statusBanner = document.getElementById('status-banner');
+  const statusIcon = document.getElementById('status-icon');
+  const statusTitle = document.getElementById('status-title');
+  const statusDesc = document.getElementById('status-desc');
+  const errorsSection = document.getElementById('errors-section');
+  const errorsList = document.getElementById('errors-list');
+  const validationPill = document.getElementById('validation-pill');
+
+  const treeContainer = document.getElementById('tree-container');
+  const statElements = document.getElementById('stat-elements');
+  const statAttributes = document.getElementById('stat-attributes');
+  const statRoot = document.getElementById('stat-root');
+  const statChars = document.getElementById('stat-chars');
+
+  // Update line numbers
+  const VALIDATOR_FONT_SIZE = 0.875;  // rem  (matches .editor-textarea font-size)
+  const VALIDATOR_LINE_HEIGHT = 1.6;  // unitless ratio
+
+  function updateLineNumbers() {
+    if (!xmlInput || !lineNumbers) return;
+    const count = xmlInput.value.split('\n').length;
+    const lineH = VALIDATOR_FONT_SIZE * VALIDATOR_LINE_HEIGHT * 16; // px per line
+    let html = '';
+    for (let i = 1; i <= Math.max(count, 1); i++) {
+      html += `<div style="height:${lineH}px;line-height:${lineH}px;">${i}</div>`;
+    }
+    lineNumbers.innerHTML = html;
+  }
+
+  // Update cursor info
+  function updateCursorPos() {
+    if (!xmlInput || !cursorPos) return;
+    const pos = xmlInput.selectionStart;
+    const textBefore = xmlInput.value.substring(0, pos);
+    const lines = textBefore.split('\n');
+    const line = lines.length;
+    const col = lines[lines.length - 1].length + 1;
+    cursorPos.textContent = vtx.cursorPos(line, col);
+  }
+
+  xmlInput?.addEventListener('input', () => {
+    updateLineNumbers();
+    updateCursorPos();
+  });
+  xmlInput?.addEventListener('click', updateCursorPos);
+  xmlInput?.addEventListener('keyup', updateCursorPos);
+  xmlInput?.addEventListener('scroll', () => {
+    if (lineNumbers) lineNumbers.scrollTop = xmlInput.scrollTop;
+  });
+  // Initialise
+  updateLineNumbers();
+
+  // Sample load
+  sampleSelect?.addEventListener('change', () => {
+    const val = sampleSelect.value;
+    if (SAMPLES[val] && xmlInput) {
+      xmlInput.value = SAMPLES[val];
+      updateLineNumbers();
+      updateCursorPos();
+      runValidation();
+    }
+  });
+
+  // Switch tabs
+  function setTab(tab: 'diag' | 'tree' | 'stats') {
+    tabBtnDiag?.classList.toggle('active', tab === 'diag');
+    tabBtnTree?.classList.toggle('active', tab === 'tree');
+    tabBtnStats?.classList.toggle('active', tab === 'stats');
+
+    if (tabDiag) tabDiag.style.display = tab === 'diag' ? 'block' : 'none';
+    if (tabTree) tabTree.style.display = tab === 'tree' ? 'block' : 'none';
+    if (tabStats) tabStats.style.display = tab === 'stats' ? 'block' : 'none';
+  }
+
+  tabBtnDiag?.addEventListener('click', () => setTab('diag'));
+  tabBtnTree?.addEventListener('click', () => setTab('tree'));
+  tabBtnStats?.addEventListener('click', () => setTab('stats'));
+
+  // Main Validation function
+  function runValidation() {
+    if (!xmlInput) return;
+    const text = xmlInput.value;
+    const res = validateXml(text);
+
+    if (emptyState) emptyState.style.display = 'none';
+    if (statusContainer) statusContainer.style.display = 'block';
+
+    if (res.valid) {
+      // Valid state
+      if (statusBanner) {
+        statusBanner.style.background = 'rgba(22, 163, 74, 0.12)';
+        statusBanner.style.border = '1px solid rgba(22, 163, 74, 0.35)';
+        statusBanner.style.color = '#15803d';
+      }
+      if (statusIcon) statusIcon.textContent = '✅';
+      if (statusTitle) statusTitle.textContent = vtx.wellFormed;
+      if (statusDesc) {
+        statusDesc.textContent = vtx.syntaxOk(res.rootElement || '');
+      }
+      if (errorsSection) errorsSection.style.display = 'none';
+
+      if (validationPill) {
+        validationPill.style.display = 'inline-flex';
+        validationPill.className = 'badge badge-easy';
+        validationPill.textContent = vtx.pillOk;
+      }
+
+      // Populate Tree
+      renderTree(text);
+
+      // Populate Stats
+      if (statElements) statElements.textContent = String(res.elementCount || 0);
+      if (statAttributes) statAttributes.textContent = String(res.attributeCount || 0);
+      if (statRoot) statRoot.textContent = `<${res.rootElement || '-'}>`;
+      if (statChars) statChars.textContent = String(text.length);
+    } else {
+      // Invalid state
+      if (statusBanner) {
+        statusBanner.style.background = 'rgba(239, 68, 68, 0.12)';
+        statusBanner.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+        statusBanner.style.color = '#b91c1c';
+      }
+      if (statusIcon) statusIcon.textContent = '❌';
+      if (statusTitle) {
+        statusTitle.textContent = vtx.withErrors(res.errors.length);
+      }
+      if (statusDesc) {
+        statusDesc.textContent = vtx.revise;
+      }
+
+      if (validationPill) {
+        validationPill.style.display = 'inline-flex';
+        validationPill.className = 'badge badge-hard';
+        validationPill.textContent = vtx.pillErr;
+      }
+
+      // Render Errors List
+      if (errorsSection && errorsList) {
+        errorsSection.style.display = 'block';
+        errorsList.innerHTML = '';
+
+        res.errors.forEach((err) => {
+          const item = document.createElement('div');
+          item.style.padding = '0.85rem 1rem';
+          item.style.background = 'var(--surface-sunken)';
+          item.style.border = '1px solid var(--border)';
+          item.style.borderRadius = 'var(--radius-md)';
+          item.style.display = 'flex';
+          item.style.justifyContent = 'space-between';
+          item.style.alignItems = 'center';
+          item.style.gap = '0.75rem';
+
+          const msg = lang === 'ca' ? err.message : err.messageEs;
+
+          item.innerHTML = `
+            <div style="flex:1;">
+              <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.35rem;">
+                <span class="badge" style="background:#ef4444;color:#fff;font-size:0.75rem;padding:0.15rem 0.5rem;">${err.category.toUpperCase()}</span>
+                <span style="font-size:0.8rem;font-weight:700;color:var(--text-muted);">${vtx.cursorPos(err.line, err.column)}</span>
+              </div>
+              <div style="font-size:0.85rem;color:var(--text-primary);line-height:1.4;">${msg}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm goto-btn" data-line="${err.line}" style="font-size:0.75rem;white-space:nowrap;">
+              ${vtx.goToLine}
+            </button>
+          `;
+
+          errorsList.appendChild(item);
+        });
+
+        // Add click events to jump to line
+        errorsList.querySelectorAll('.goto-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const line = parseInt((e.currentTarget as HTMLElement).dataset.line || '1', 10);
+            jumpToLine(line);
+          });
+        });
+      }
+
+      // Clear tree
+      if (treeContainer) {
+        treeContainer.innerHTML = `<p style="color:var(--text-muted);font-style:italic;">${vtx.treeError}</p>`;
+      }
+    }
+
+    setTab('diag');
+  }
+
+  function jumpToLine(targetLine: number) {
+    if (!xmlInput) return;
+    const lines = xmlInput.value.split('\n');
+    let charPos = 0;
+    for (let i = 0; i < targetLine - 1 && i < lines.length; i++) {
+      charPos += lines[i].length + 1;
+    }
+    xmlInput.focus();
+    xmlInput.setSelectionRange(charPos, charPos + (lines[targetLine - 1]?.length || 0));
+    updateCursorPos();
+  }
+
+  function renderTree(xmlText: string) {
+    if (!treeContainer) return;
+    const root = xmlToTree(xmlText);
+    if (!root) {
+      treeContainer.innerHTML = '<p style="color:var(--text-muted);">No es pot generar l\'arbre.</p>';
+      return;
+    }
+
+    function generateNodeHtml(node: XmlTreeNode, depth: number = 0): string {
+      const pad = depth * 20;
+      let attrHtml = '';
+      for (const [k, v] of Object.entries(node.attributes)) {
+        attrHtml += ` <span style="color:var(--amber);font-weight:600;">${k}</span>=<span style="color:var(--code-str);">"${v}"</span>`;
+      }
+
+      let innerHtml = '';
+      if (node.text) {
+        innerHtml += `<div style="margin-left:${pad + 20}px;color:var(--text-secondary);font-size:0.8rem;padding:0.15rem 0;">📝 "${node.text}"</div>`;
+      }
+      for (const child of node.children) {
+        innerHtml += generateNodeHtml(child, depth + 1);
+      }
+
+      return `
+        <div style="margin-left:${pad}px;margin-bottom:0.25rem;">
+          <span style="color:var(--primary);font-weight:700;">📁 &lt;${node.name}${attrHtml}&gt;</span>
+        </div>
+        ${innerHtml}
+      `;
+    }
+
+    treeContainer.innerHTML = `
+      <div style="background:var(--surface-sunken);border:1px solid var(--border);border-radius:var(--radius-md);padding:1rem;overflow-x:auto;">
+        ${generateNodeHtml(root)}
+      </div>
+    `;
+  }
+
+  // Format
+  btnFormat?.addEventListener('click', () => {
+    if (!xmlInput) return;
+    xmlInput.value = formatXml(xmlInput.value);
+    updateLineNumbers();
+    updateCursorPos();
+    runValidation();
+  });
+
+  // Validate button
+  btnValidate?.addEventListener('click', runValidation);
+
+  // Clear
+  btnClear?.addEventListener('click', () => {
+    if (!xmlInput) return;
+    xmlInput.value = '';
+    updateLineNumbers();
+    updateCursorPos();
+    if (statusContainer) statusContainer.style.display = 'none';
+    if (emptyState) emptyState.style.display = 'block';
+    if (validationPill) validationPill.style.display = 'none';
+  });
+
+  // Copy
+  btnCopy?.addEventListener('click', () => {
+    if (!xmlInput) return;
+    navigator.clipboard.writeText(xmlInput.value).then(() => {
+      const orig = btnCopy.innerHTML;
+      btnCopy.textContent = vtx.copied;
+      setTimeout(() => { btnCopy.innerHTML = orig; }, 1500);
+    });
+  });
+
+  // Keyboard shortcut: Ctrl+Enter to validate
+  xmlInput?.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runValidation();
+    }
+  });
+
+  // Initial load
+  if (xmlInput) {
+    xmlInput.value = SAMPLES.valid_basic;
+    updateLineNumbers();
+    updateCursorPos();
+    runValidation();
+  }
+</script>

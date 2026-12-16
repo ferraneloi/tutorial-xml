@@ -1,0 +1,17 @@
+{
+  "name": "tutorial-xml-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tutorials interactius de XML i Markdown",
+  "workspaces": [
+    "tutorial_xml"
+  ],
+  "scripts": {
+    "dev": "npm --prefix tutorial_xml run dev",
+    "build": "npm --prefix tutorial_xml run build",
+    "preview": "npm --prefix tutorial_xml run preview",
+    "build:xml": "npm --prefix tutorial_xml run build",
+    "build:markdown": "npm --prefix tutorial_markdown run build",
+    "build:all": "npm --prefix tutorial_xml run build && npm --prefix tutorial_markdown run build"
+  }
+}

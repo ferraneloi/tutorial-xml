@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd tutorial_xml && npm install",
+  "buildCommand": "cd tutorial_xml && npm run build",
+  "outputDirectory": "tutorial_xml/dist",
+  "framework": "astro"
+}

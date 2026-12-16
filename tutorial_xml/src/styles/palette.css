@@ -1,0 +1,147 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PALETTE — Aprèn XML
+   Colors specific to this course. The rest of the look (layout, sidebar,
+   header, cards, buttons…) lives in shell.css, which is identical in the four
+   tutorials (Markdown, SVG, MathML, XML).
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root,
+:root[data-theme="light"] {
+  /* Brand */
+  --brand-1: #16a34a;
+  --brand-2: #65a30d;
+  --brand-3: #d97706;
+  --accent: #16a34a;
+  --accent-strong: #15803d;
+  --accent-hover: #15803d;
+  --accent-rgb: 22, 163, 74;
+  --accent-soft: rgba(22, 163, 74, 0.10);
+  --accent-softer: rgba(22, 163, 74, 0.06);
+  --accent-border: rgba(22, 163, 74, 0.28);
+  --accent-glow: rgba(22, 163, 74, 0.18);
+  --accent-contrast: #ffffff;
+  --gradient-brand: linear-gradient(135deg, #16a34a 0%, #65a30d 55%, #d97706 100%);
+  --gradient-text: linear-gradient(120deg, #16a34a 0%, #65a30d 50%, #d97706 100%);
+
+  /* Neutrals (light) */
+  --bg-primary: #f6f8f7;
+  --bg-secondary: #eef2f0;
+  --bg-tertiary: #e5ebe8;
+  --bg-card: #ffffff;
+  --bg-card-hover: #ffffff;
+  --bg-sidebar: #fbfcfb;
+  --bg-header: rgba(251, 252, 251, 0.82);
+  --bg-editor: #f7faf8;
+  --bg-preview: #ffffff;
+  --bg-code: #0f1220;
+  --border: #dce4e0;
+  --border-subtle: #eaefec;
+  --border-strong: #c5d0ca;
+  --text-primary: #0f1a16;
+  --text-secondary: #46534d;
+  --text-muted: #84918b;
+  --text-code: #0f1a16;
+  --shadow-sm: 0 1px 2px rgba(16, 18, 40, 0.05), 0 1px 3px rgba(16, 18, 40, 0.05);
+  --shadow-md: 0 4px 14px rgba(16, 18, 40, 0.07);
+  --shadow-lg: 0 16px 40px rgba(16, 18, 40, 0.14);
+  --shadow-accent: 0 6px 18px rgba(22, 163, 74, 0.28);
+  --gradient-hero: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(22, 163, 74, 0.10) 0%, transparent 70%);
+  --gradient-card: linear-gradient(135deg, #ffffff 0%, #f6f8f7 100%);
+  --code-surface: #0f1220;
+  --code-text: #e5e7f5;
+
+  /* Semantic */
+  --green: #16a34a;  --emerald: #10b981; --correct: #16a34a;
+  --yellow: #d97706; --amber: #d97706;   --almost: #d97706;
+  --red: #dc2626;    --rose: #e11d48;    --incorrect: #dc2626; --danger: #dc2626;
+  --orange: #ea580c; --pink: #db2777;    --blue: #2563eb;
+  --purple: #8b5cf6; --cyan: #0891b2;
+  --correct-bg: rgba(22, 163, 74, 0.09);
+  --almost-bg: rgba(217, 119, 6, 0.09);
+  --incorrect-bg: rgba(220, 38, 38, 0.08);
+  --green-bg: rgba(22, 163, 74, 0.09);
+  --red-bg: rgba(220, 38, 38, 0.08);
+  --amber-bg: rgba(217, 119, 6, 0.09);
+  --blue-bg: rgba(37, 99, 235, 0.08);
+  --diff-easy: #16a34a; --diff-medium: #d97706; --diff-hard: #dc2626; --diff-challenge: #8b5cf6;
+
+  /* Shape & layout (same in every course) */
+  --radius-xs: 4px; --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px;
+  --radius: 12px; --card-radius: 16px;
+  --sidebar-width: 272px;
+  --header-height: 60px; --header-h: 60px;
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  /* Legacy aliases used by page styles */
+  --bg: var(--bg-primary);
+  --text: var(--text-primary);
+  --bg-secondary-color: var(--bg-secondary);
+  --bg-card-strong: var(--bg-card);
+  --text-secondary-color: var(--text-secondary);
+  --text-muted-color: var(--text-muted);
+  --shadow: var(--shadow-md);
+  --border-focus: var(--accent);
+  --gradient-accent: var(--gradient-brand);
+  --accent-light: var(--accent-soft);
+  --accent2: #d97706;
+  --accent2-hover: #d97706;
+  --accent2-light: rgba(217, 119, 6, 0.12);
+  --sidebar-bg: var(--bg-sidebar);
+  --primary: var(--accent-strong);
+  --surface: var(--bg-card);
+  --surface-sunken: var(--bg-secondary);
+  --code-str: #0e7490;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --accent-strong: #4ade80;
+  --accent-hover: #4ade80;
+  --accent-soft: rgba(22, 163, 74, 0.16);
+  --accent-softer: rgba(22, 163, 74, 0.08);
+  --accent-border: rgba(22, 163, 74, 0.38);
+  --accent-glow: rgba(22, 163, 74, 0.30);
+  --gradient-text: linear-gradient(120deg, #4ade80 0%, #a3e635 50%, #fbbf24 100%);
+
+  --bg-primary: #0b100e;
+  --bg-secondary: #111714;
+  --bg-tertiary: #18201c;
+  --bg-card: #141b18;
+  --bg-card-hover: #1a231f;
+  --bg-sidebar: #0f1512;
+  --bg-header: rgba(15, 21, 18, 0.82);
+  --bg-editor: #0d1311;
+  --bg-preview: #141b18;
+  --bg-code: #0a0c16;
+  --border: #24302a;
+  --border-subtle: #1c2621;
+  --border-strong: #33423a;
+  --text-primary: #eef0fb;
+  --text-secondary: #a3a8c6;
+  --text-muted: #6e7393;
+  --text-code: #e5e7f5;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --shadow-accent: 0 6px 22px rgba(22, 163, 74, 0.35);
+  --gradient-hero: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(22, 163, 74, 0.18) 0%, transparent 70%);
+  --gradient-card: linear-gradient(135deg, #141b18 0%, #18201c 100%);
+  --code-surface: #0a0c16;
+  --code-str: #67e8f9;
+
+  --green: #22c55e;  --emerald: #34d399; --correct: #22c55e;
+  --yellow: #f59e0b; --amber: #f59e0b;   --almost: #f59e0b;
+  --red: #f87171;    --rose: #fb7185;    --incorrect: #f87171; --danger: #f87171;
+  --correct-bg: rgba(34, 197, 94, 0.12);
+  --almost-bg: rgba(245, 158, 11, 0.12);
+  --incorrect-bg: rgba(248, 113, 113, 0.12);
+  --green-bg: rgba(34, 197, 94, 0.12);
+  --red-bg: rgba(248, 113, 113, 0.12);
+  --amber-bg: rgba(245, 158, 11, 0.12);
+  --blue-bg: rgba(59, 130, 246, 0.14);
+  --diff-easy: #22c55e; --diff-medium: #f59e0b; --diff-hard: #f87171; --diff-challenge: #a78bfa;
+  color-scheme: dark;
+}

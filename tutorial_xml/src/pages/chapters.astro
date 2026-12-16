@@ -1,0 +1,217 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CHAPTERS } from '../data/chapters';
+---
+
+<BaseLayout title="Capítols" activePage="chapters">
+  <div class="page-content">
+    <div style="margin-bottom:2rem;">
+      <h1 style="font-size:2rem;font-weight:800;margin-bottom:0.5rem;" id="chapters-title">Capítols del curs</h1>
+      <p style="color:var(--text-secondary);" id="chapters-subtitle">Selecciona un capítol per estudiar la teoria i resoldre els exercicis pràctics.</p>
+    </div>
+
+    <!-- Overall progress -->
+    <div class="card" style="margin-bottom:2rem;background:var(--gradient-card);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <div>
+          <div style="font-size:0.75rem;text-transform:uppercase;font-weight:700;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:0.25rem;" id="progress-label">Progrés del curs</div>
+          <div style="font-size:1.5rem;font-weight:800;" id="progress-pct" class="text-gradient">0%</div>
+        </div>
+        <div style="display:flex;gap:1.5rem;">
+          <div class="progress-stat">
+            <span class="progress-stat-value" id="total-points">0</span>
+            <span class="progress-stat-label" id="label-points">Punts</span>
+          </div>
+          <div class="progress-stat">
+            <span class="progress-stat-value" id="completed-chapters">0/6</span>
+            <span class="progress-stat-label" id="label-chapters">Capítols</span>
+          </div>
+          <div class="progress-stat">
+            <span class="progress-stat-value" id="completed-exercises">0/30</span>
+            <span class="progress-stat-label" id="label-exercises">Exercicis</span>
+          </div>
+        </div>
+      </div>
+      <div class="progress-bar" role="progressbar" aria-label="Progrés del curs" id="main-progress-bar">
+        <div class="progress-fill" id="main-progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="chapters-grid">
+      {CHAPTERS.map(chapter => (
+        <a
+          href={`/chapter/${chapter.id}`}
+          class="chapter-card"
+          style={`--chapter-color: ${chapter.color}`}
+          data-chapter-id={chapter.id}
+          data-unlocked={chapter.unlockedByDefault}
+          aria-label={`Capítol ${chapter.number}`}
+        >
+          <span class="chapter-icon" aria-hidden="true">{chapter.icon}</span>
+          <div class="chapter-number" id={`ch-num-${chapter.id}`}>Capítol {chapter.number}</div>
+          <div class="chapter-title" data-ch-title={chapter.id}>
+            {chapter.title_ca}
+          </div>
+          <div class="chapter-desc" data-ch-desc={chapter.id} style="font-size:0.85rem;color:var(--text-secondary);margin:0.5rem 0 1rem 0;line-height:1.5;">
+            {chapter.description_ca}
+          </div>
+          <div class="chapter-footer">
+            <span class="chapter-exercises" data-ch-ex-count={chapter.id}>{chapter.exerciseCount} exercicis</span>
+            <span class="chapter-status" data-chapter-status={chapter.id}>🔒</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getProgress, isChapterAccessible, getCompletedCount, getProgressPercent } from '../utils/progress';
+  import { getLang } from '../utils/i18n';
+  import { CHAPTERS } from '../data/chapters';
+
+  const lang = getLang();
+
+  const texts = {
+    ca: {
+      title: 'Capítols del curs',
+      subtitle: 'Selecciona un capítol per estudiar la teoria i resoldre els exercicis pràctics.',
+      progressLabel: 'Progrés del curs',
+      points: 'Punts',
+      chapters: 'Capítols',
+      exercises: 'Exercicis',
+      exercicis: 'exercicis',
+      locked: '🔒 Bloquejat',
+      available: '→ Disponible',
+      completed: '✓ Completat',
+    },
+    es: {
+      title: 'Capítulos del curso',
+      subtitle: 'Selecciona un capítulo para estudiar la teoría y resolver los ejercicios prácticos.',
+      progressLabel: 'Progreso del curso',
+      points: 'Puntos',
+      chapters: 'Capítulos',
+      exercises: 'Ejercicios',
+      exercicis: 'ejercicios',
+      locked: '🔒 Bloqueado',
+      available: '→ Disponible',
+      completed: '✓ Completado',
+    },
+  };
+
+  const tx = texts[lang as 'ca' | 'es'] || texts.ca;
+
+  const tTitle = document.getElementById('chapters-title');
+  if (tTitle) tTitle.textContent = tx.title;
+  const tSub = document.getElementById('chapters-subtitle');
+  if (tSub) tSub.textContent = tx.subtitle;
+  const pLbl = document.getElementById('progress-label');
+  if (pLbl) pLbl.textContent = tx.progressLabel;
+  const lPts = document.getElementById('label-points');
+  if (lPts) lPts.textContent = tx.points;
+  const lCh = document.getElementById('label-chapters');
+  if (lCh) lCh.textContent = tx.chapters;
+  const lEx = document.getElementById('label-exercises');
+  if (lEx) lEx.textContent = tx.exercises;
+
+  const progress = getProgress();
+  const completedEx = getCompletedCount();
+  const pct = getProgressPercent(30);
+
+  const fill = document.getElementById('main-progress-fill');
+  if (fill) fill.style.width = pct + '%';
+  const pctEl = document.getElementById('progress-pct');
+  if (pctEl) pctEl.textContent = pct + '%';
+  const ptsEl = document.getElementById('total-points');
+  if (ptsEl) ptsEl.textContent = String(progress.totalPoints || 0);
+  const exEl = document.getElementById('completed-exercises');
+  if (exEl) exEl.textContent = `${completedEx}/30`;
+
+  let completedChCount = 0;
+
+  function updateTeacherBadge(active: boolean) {
+    const existing = document.getElementById('teacher-chapters-badge');
+    if (active) {
+      if (!existing) {
+        const subtitle = document.getElementById('chapters-subtitle');
+        const badge = document.createElement('div');
+        badge.id = 'teacher-chapters-badge';
+        badge.style.cssText = 'display:inline-flex;align-items:center;gap:0.4rem;background:rgba(22, 163, 74, 0.12);border:1px solid rgba(22, 163, 74, 0.35);border-radius:var(--radius);padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:600;color:var(--accent);margin-top:0.5rem;';
+        badge.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg> ${lang === 'ca' ? 'Mode professor: tots els capítols disponibles' : 'Modo profesor: todos los capítulos disponibles'}`;
+        subtitle?.insertAdjacentElement('afterend', badge);
+      }
+    } else {
+      existing?.remove();
+    }
+  }
+
+  function renderChapterStatuses() {
+    const teacherActive = typeof window !== 'undefined' && (localStorage.getItem('xml_teacher_mode') === 'true' || localStorage.getItem('markdown_teacher_mode') === 'true');
+    updateTeacherBadge(teacherActive);
+
+    completedChCount = 0;
+
+    CHAPTERS.forEach((chapter) => {
+      // i18n
+      const titleEl = document.querySelector(`[data-ch-title="${chapter.id}"]`);
+      if (titleEl) titleEl.textContent = lang === 'ca' ? chapter.title_ca : chapter.title_es;
+      const descEl = document.querySelector(`[data-ch-desc="${chapter.id}"]`);
+      if (descEl) descEl.textContent = lang === 'ca' ? chapter.description_ca : chapter.description_es;
+
+      const countEl = document.querySelector(`[data-ch-ex-count="${chapter.id}"]`);
+      if (countEl) countEl.textContent = `${chapter.exerciseCount} ${tx.exercicis}`;
+
+      // Status
+      const statusEl = document.querySelector(`[data-chapter-status="${chapter.id}"]`);
+      const cardEl = document.querySelector(`[data-chapter-id="${chapter.id}"]`) as HTMLElement;
+
+      const exIds = Array.from({ length: chapter.exerciseCount }, (_, i) => `${chapter.id}-ex${i + 1}`);
+      const chDone = exIds.filter((id) => progress.exercises[id]?.completed).length;
+
+      if (teacherActive) {
+        if (chDone === chapter.exerciseCount) {
+          completedChCount++;
+          if (statusEl) statusEl.textContent = tx.completed;
+          cardEl?.classList.add('completed');
+          cardEl?.classList.remove('locked');
+        } else {
+          if (statusEl) statusEl.textContent = tx.available;
+          cardEl?.classList.remove('locked');
+        }
+        if (cardEl) {
+          cardEl.style.pointerEvents = 'auto';
+          cardEl.style.opacity = '1';
+        }
+      } else if (chDone === chapter.exerciseCount) {
+        completedChCount++;
+        if (statusEl) statusEl.textContent = tx.completed;
+        cardEl?.classList.add('completed');
+        cardEl?.classList.remove('locked');
+        if (cardEl) {
+          cardEl.style.pointerEvents = 'auto';
+          cardEl.style.opacity = '1';
+        }
+      } else if (isChapterAccessible(chapter.id)) {
+        if (statusEl) statusEl.textContent = tx.available;
+        cardEl?.classList.remove('locked');
+        if (cardEl) {
+          cardEl.style.pointerEvents = 'auto';
+          cardEl.style.opacity = '1';
+        }
+      } else {
+        if (statusEl) statusEl.textContent = tx.locked;
+        cardEl?.classList.add('locked');
+        if (cardEl) {
+          cardEl.style.pointerEvents = 'none';
+          cardEl.style.opacity = '0.6';
+        }
+      }
+    });
+
+    const chCountEl = document.getElementById('completed-chapters');
+    if (chCountEl) chCountEl.textContent = `${completedChCount}/6`;
+  }
+
+  renderChapterStatuses();
+  window.addEventListener('teacher-mode-changed', renderChapterStatuses);
+</script>

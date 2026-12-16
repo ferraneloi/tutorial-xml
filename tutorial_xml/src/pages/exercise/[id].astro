@@ -1,0 +1,686 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ALL_EXERCISES, getExercise, getNextExercise } from '../../data/exercises';
+import { getChapter } from '../../data/chapters';
+
+export function getStaticPaths() {
+  return ALL_EXERCISES.map((ex) => ({
+    params: { id: ex.id },
+  }));
+}
+
+const { id } = Astro.params;
+const exercise = getExercise(id!);
+if (!exercise) return Astro.redirect('/chapters');
+
+const chapter = getChapter(exercise.chapterId);
+const nextEx = getNextExercise(id!);
+const prevIdx = ALL_EXERCISES.findIndex((e) => e.id === id) - 1;
+const prevEx = prevIdx >= 0 ? ALL_EXERCISES[prevIdx] : undefined;
+
+// ── Editor height calculation (build time) ──────────────────────────────────
+// Line height: font-size 0.875rem (14px) × line-height 1.6 = 22.4px per line
+// Padding top+bottom: 1rem each = 32px
+// Pane header height: ~40px
+// Buffer lines: 6 extra lines of comfortable writing space
+const LINE_PX = 14 * 1.6; // ~22.4px
+const EDITOR_OVERHEAD_PX = 32 + 40; // padding + pane header
+const BUFFER_LINES = 8;
+const MIN_EDITOR_PX = 520;
+
+function countLines(xml: string | undefined): number {
+  if (!xml) return 0;
+  return xml.split('\n').length;
+}
+
+const solutionLines = exercise.type !== 'multiple_choice'
+  ? countLines(exercise.solution)
+  : 0;
+const starterLines = exercise.type !== 'multiple_choice'
+  ? countLines(exercise.starterXml)
+  : 0;
+const contentLines = Math.max(solutionLines, starterLines);
+const editorMinHeight = exercise.type !== 'multiple_choice'
+  ? Math.max(MIN_EDITOR_PX, Math.ceil((contentLines + BUFFER_LINES) * LINE_PX + EDITOR_OVERHEAD_PX))
+  : 300;
+---
+
+<BaseLayout title={`Exercici ${exercise.number} — ${exercise.title_ca}`} activePage="chapters">
+  <div class="page-content" style="max-width: 1400px; padding: 1rem 2rem;">
+    <!-- Exercise Header -->
+    <div class="exercise-header">
+      <div>
+        <div class="exercise-meta">
+          <a href={`/chapter/${chapter?.id}`} class="btn btn-ghost btn-sm" id="btn-back">← Tornar</a>
+          <span style="color:var(--text-muted);">|</span>
+          <span style="font-size:0.875rem;font-weight:600;color:var(--text-secondary);" id="ex-chapter-info">
+            Capítol {chapter?.number}: {chapter?.title_ca}
+          </span>
+          <span style="color:var(--text-muted);">|</span>
+          <span class={`badge badge-${exercise.difficulty}`} id="ex-diff">
+            {exercise.difficulty}
+          </span>
+        </div>
+        <h1 class="exercise-title" id="ex-title" style="margin-top:0.4rem;">{exercise.title_ca}</h1>
+      </div>
+
+      <div class="exercise-nav">
+        {prevEx && (
+          <a href={`/exercise/${prevEx.id}`} class="btn btn-secondary btn-sm" id="btn-prev" aria-label="Anterior">
+            ← <span class="hide-mobile">Anterior</span>
+          </a>
+        )}
+        <div class="points-counter">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; color: var(--amber);"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+          <span id="score-display">{exercise.points}</span> <span id="score-label">punts</span>
+        </div>
+        {nextEx && (
+          <a href={`/exercise/${nextEx.id}`} class="btn btn-secondary btn-sm" id="btn-next" aria-label="Següent">
+            <span class="hide-mobile">Següent</span> →
+          </a>
+        )}
+      </div>
+    </div>
+
+    <!-- Instruction Box -->
+    <div class="exercise-instruction mt-3" id="ex-instruction" style="font-size:0.95rem;line-height:1.6;">
+      {exercise.instruction_ca}
+    </div>
+
+    <!-- Toolbar -->
+    <div class="check-bar mt-3 mb-3">
+      <button class="btn btn-primary btn-lg" id="btn-check">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <span id="label-check">Comprovar</span>
+      </button>
+      <button class="btn btn-secondary" id="btn-hint">
+        <span id="label-hint">Pista</span> (<span id="hints-count">0</span>/{exercise.hints_ca.length})
+      </button>
+      <button class="btn btn-ghost" id="btn-solution" style="display:none;" title="Només visible en mode professor">
+        <span id="label-solution">Veure solució</span>
+      </button>
+      <button class="btn btn-ghost" id="btn-reset" style="margin-left:auto;">
+        <span id="label-reset">Reiniciar</span>
+      </button>
+    </div>
+
+    <!-- Feedback Panel -->
+    <div id="feedback-panel" style="display:none; margin-bottom:1.5rem;">
+      <div id="feedback-content" style="padding:1rem 1.25rem; border-radius:var(--radius-md);"></div>
+    </div>
+
+    <!-- Hint Panel -->
+    <div id="hint-panel" style="display:none; margin-bottom:1.5rem;" class="hint-box">
+      <div class="hint-label" id="hint-label">Pista</div>
+      <div id="hint-text" style="font-size:0.9rem;line-height:1.5;"></div>
+    </div>
+
+    <!-- Solution Panel -->
+    <div id="solution-panel" style="display:none; margin-bottom:1.5rem;" class="solution-box">
+      <div class="solution-label" id="solution-label">Solució correcta</div>
+      <div class="solution-code" id="solution-text" style="font-family:var(--font-mono);font-size:0.85rem;white-space:pre;line-height:1.5;"></div>
+    </div>
+
+    <!-- Exercise Workspace -->
+    {exercise.type === 'multiple_choice' ? (
+      <div class="concept-box" style="margin-top:1.5rem;">
+        <h3 style="margin-bottom:1.25rem;font-size:1.1rem;" id="label-mc-question">Tria l'opció correcta:</h3>
+        <div class="mc-options" id="mc-options-container">
+          {exercise.options?.map((opt, i) => (
+            <button class="mc-option" data-opt-id={opt.id} style="display:flex;align-items:center;gap:1rem;padding:0.9rem 1.25rem;width:100%;margin-bottom:0.75rem;text-align:left;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);">
+              <span class="mc-letter" style="width:28px;height:28px;border-radius:50%;background:var(--surface-sunken);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;color:var(--text-secondary);flex-shrink:0;">
+                {['A', 'B', 'C', 'D'][i]}
+              </span>
+              <span class="mc-label" data-opt-idx={i} style="font-size:0.9rem;color:var(--text-primary);line-height:1.5;">
+                {opt.label_ca}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <div class="editor-preview-split mt-2" style={`min-height:${editorMinHeight}px;`}>
+        <!-- Left: Code editor -->
+        <div class="editor-pane" style="display:flex;flex-direction:column;">
+          <div class="pane-header" style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+              <span id="label-editor" style="font-weight:700;font-size:0.85rem;">Editor XML</span>
+              <button
+                id="btn-hl-toggle"
+                title="Canvia el mode de color de l'editor"
+                style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.55rem;font-size:0.7rem;font-family:inherit;border:1px solid var(--border);border-radius:20px;background:rgba(255,255,255,0.06);color:var(--text-muted);cursor:pointer;transition:all 0.15s;user-select:none;"
+              >
+                <span id="hl-icon">🟢</span><span id="hl-label">Verd</span>
+              </button>
+            </div>
+            <span id="live-xml-status" class="badge badge-easy" style="font-size:0.7rem;">Sintaxi en viu</span>
+          </div>
+          <div style="position:relative;flex:1;display:flex;background:var(--bg-code);">
+            <div id="ex-line-numbers" class="editor-gutter">
+            </div>
+            <div id="ex-editor-wrapper" style="position:relative;flex:1;overflow:hidden;">
+              <pre
+                id="ex-highlight-pre"
+                aria-hidden="true"
+                style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;margin:0;padding:1rem;font-family:'Source Code Pro','Consolas','Courier New',monospace;font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0;font-size:0.875rem;line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow:hidden;background:var(--bg-code);pointer-events:none;z-index:0;tab-size:2;box-sizing:border-box;"
+              ></pre>
+              <textarea
+                id="xml-editor"
+                class="editor-textarea"
+                placeholder="Escriu el teu codi XML aquí..."
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                style="position:absolute;top:0;left:0;width:100%;height:100%;padding:1rem;line-height:1.6;font-family:'Source Code Pro','Consolas','Courier New',monospace;font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0;font-size:0.875rem;border:none;outline:none;resize:none;background:transparent;color:#a8ff78;caret-color:#a8ff78;tab-size:2;z-index:1;"
+              >{exercise.starterXml || ''}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Real-time Tree / Output -->
+        <div class="preview-pane" style="display:flex;flex-direction:column;">
+          <div class="pane-header" style="background:var(--surface-sunken);display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <div class="pane-header-dot"></div>
+              <span id="label-preview" style="font-weight:700;font-size:0.85rem;">Previsualització Jeràrquica</span>
+            </div>
+          </div>
+          <div class="preview-content" id="xml-tree-preview" style="flex:1;padding:1.25rem;overflow-y:auto;font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;">
+            <!-- Rendered by live script -->
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+
+  <style>
+    .hide-mobile { display: inline; }
+    @media (max-width: 600px) {
+      .hide-mobile { display: none; }
+    }
+    .mc-option.selected {
+      border-color: var(--primary) !important;
+      background: rgba(22, 163, 74, 0.08) !important;
+    }
+    .mc-option.selected .mc-letter {
+      background: var(--primary) !important;
+      color: #fff !important;
+    }
+  </style>
+</BaseLayout>
+
+<div
+  id="exercise-meta"
+  data-exercise={JSON.stringify(exercise)}
+  data-chapter={JSON.stringify(chapter)}
+  style="display:none;"
+></div>
+
+<script>
+  import { getProgress, markExerciseCompleted, isChapterAccessible, getExerciseProgress } from '../../utils/progress';
+  import { getLang } from '../../utils/i18n';
+  import { validateXml, xmlToTree, type XmlTreeNode } from '../../utils/xmlValidator';
+  import { evaluateXmlExercise } from '../../utils/xmlEvaluator';
+  import { highlightXml } from '../../utils/xmlHighlighter';
+
+  const metaEl = document.getElementById('exercise-meta') as HTMLElement;
+  const exercise = JSON.parse(metaEl.dataset.exercise || '{}');
+  const chapter = JSON.parse(metaEl.dataset.chapter || '{}');
+
+  // Chapter access guard
+  (function checkAccess() {
+    if (chapter?.id && !isChapterAccessible(chapter.id)) {
+      window.location.replace('/chapters?locked=' + encodeURIComponent(chapter.id));
+    }
+  })();
+
+  const lang = getLang() as 'ca' | 'es';
+  const progress = getProgress();
+
+  let hintsUsed = 0;
+  let selectedOptionId = '';
+
+  const hints = lang === 'ca' ? exercise.hints_ca : exercise.hints_es;
+
+  const exTx = {
+    ca: {
+      back: '← Tornar',
+      chapter: 'Capítol',
+      points: 'punts',
+      prev: '← Anterior',
+      next: 'Següent →',
+      check: 'Comprovar',
+      hint: 'Pista',
+      solution: 'Veure solució',
+      reset: 'Reiniciar',
+      editor: 'Editor XML',
+      preview: 'Previsualització Jeràrquica',
+      choose: "Tria l'opció correcta:",
+      solutionLabel: 'Solució correcta',
+      liveWellFormed: '✓ XML ben format',
+      liveSyntaxError: '❌ Error sintaxi',
+      alreadyCompleted: '✓ Exercici ja completat!',
+      alreadyEarned: 'Vas guanyar',
+      editorPlaceholder: 'Escriu el teu codi XML aquí...',
+    },
+    es: {
+      back: '← Volver',
+      chapter: 'Capítulo',
+      points: 'puntos',
+      prev: '← Anterior',
+      next: 'Siguiente →',
+      check: 'Comprobar',
+      hint: 'Pista',
+      solution: 'Ver solución',
+      reset: 'Reiniciar',
+      editor: 'Editor XML',
+      preview: 'Previsualización Jerárquica',
+      choose: 'Elige la opción correcta:',
+      solutionLabel: 'Solución correcta',
+      liveWellFormed: '✓ XML bien formado',
+      liveSyntaxError: '❌ Error sintaxis',
+      alreadyCompleted: '✓ ¡Ejercicio ya completado!',
+      alreadyEarned: 'Ganaste',
+      editorPlaceholder: 'Escribe tu código XML aquí...',
+    }
+  }[lang] || {
+    back: '← Tornar',
+    chapter: 'Capítol',
+    points: 'punts',
+    prev: '← Anterior',
+    next: 'Següent →',
+    check: 'Comprovar',
+    hint: 'Pista',
+    solution: 'Veure solució',
+    reset: 'Reiniciar',
+    editor: 'Editor XML',
+    preview: 'Previsualització Jeràrquica',
+    choose: "Tria l'opció correcta:",
+    solutionLabel: 'Solució correcta',
+    liveWellFormed: '✓ XML ben format',
+    liveSyntaxError: '❌ Error sintaxi',
+    alreadyCompleted: '✓ Exercici ja completat!',
+    alreadyEarned: 'Vas guanyar',
+    editorPlaceholder: 'Escriu el teu codi XML aquí...',
+  };
+
+  // i18n DOM updates
+  const exTitle = document.getElementById('ex-title');
+  if (exTitle) exTitle.textContent = lang === 'ca' ? exercise.title_ca : exercise.title_es;
+
+  const exInstruction = document.getElementById('ex-instruction');
+  if (exInstruction) exInstruction.textContent = lang === 'ca' ? exercise.instruction_ca : exercise.instruction_es;
+
+  const btnBack = document.getElementById('btn-back');
+  if (btnBack) btnBack.textContent = exTx.back;
+  const btnPrevEl = document.getElementById('btn-prev');
+  if (btnPrevEl) btnPrevEl.innerHTML = `← <span class="hide-mobile">${exTx.prev.replace('← ', '')}</span>`;
+  const btnNextEl = document.getElementById('btn-next');
+  if (btnNextEl) btnNextEl.innerHTML = `<span class="hide-mobile">${exTx.next.replace(' →', '')}</span> →`;
+
+  const chInfo = document.getElementById('ex-chapter-info');
+  if (chInfo) chInfo.textContent = `${exTx.chapter} ${chapter?.number}: ${lang === 'ca' ? chapter?.title_ca : chapter?.title_es}`;
+
+  const scoreLabel = document.getElementById('score-label');
+  if (scoreLabel) scoreLabel.textContent = exTx.points;
+
+  const labelCheck = document.getElementById('label-check');
+  if (labelCheck) labelCheck.textContent = exTx.check;
+
+  const labelHint = document.getElementById('label-hint');
+  if (labelHint) labelHint.textContent = exTx.hint;
+
+  const labelSolution = document.getElementById('label-solution');
+  if (labelSolution) labelSolution.textContent = exTx.solution;
+
+  const labelReset = document.getElementById('label-reset');
+  if (labelReset) labelReset.textContent = exTx.reset;
+
+  const labelEditor = document.getElementById('label-editor');
+  if (labelEditor) labelEditor.textContent = exTx.editor;
+
+  const labelPreview = document.getElementById('label-preview');
+  if (labelPreview) labelPreview.textContent = exTx.preview;
+
+  const labelMcQuestion = document.getElementById('label-mc-question');
+  if (labelMcQuestion) labelMcQuestion.textContent = exTx.choose;
+
+  const solLabel = document.getElementById('solution-label');
+  if (solLabel) solLabel.textContent = exTx.solutionLabel;
+
+  const hintLabelTitle = document.getElementById('hint-label');
+  if (hintLabelTitle) hintLabelTitle.textContent = exTx.hint;
+
+  // Multiple choice options language
+  if (exercise.type === 'multiple_choice' && exercise.options) {
+    document.querySelectorAll('.mc-label').forEach((el, idx) => {
+      const opt = exercise.options[idx];
+      if (opt) el.textContent = lang === 'ca' ? opt.label_ca : opt.label_es;
+    });
+  }
+
+  // Check if already completed
+  const existingProg = getExerciseProgress(exercise.id);
+  if (existingProg?.completed) {
+    const feedbackPanel = document.getElementById('feedback-panel');
+    const feedbackContent = document.getElementById('feedback-content');
+    if (feedbackPanel && feedbackContent) {
+      feedbackPanel.style.display = 'block';
+      feedbackContent.style.background = 'rgba(22, 163, 74, 0.12)';
+      feedbackContent.style.border = '1px solid rgba(22, 163, 74, 0.35)';
+      feedbackContent.style.color = '#15803d';
+      feedbackContent.innerHTML = `<strong>${exTx.alreadyCompleted}</strong> ${exTx.alreadyEarned} ${existingProg.pointsEarned} ${exTx.points}.`;
+    }
+  }
+
+  // MC option click
+  document.querySelectorAll('.mc-option').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mc-option').forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedOptionId = (btn as HTMLElement).dataset.optId || '';
+    });
+  });
+
+  // Code editor & line numbers
+  const xmlEditor = document.getElementById('xml-editor') as HTMLTextAreaElement;
+  if (xmlEditor) {
+    xmlEditor.placeholder = exTx.editorPlaceholder;
+  }
+  const lineNumbers = document.getElementById('ex-line-numbers');
+  const treePreview = document.getElementById('xml-tree-preview');
+  const liveStatus = document.getElementById('live-xml-status');
+
+  // Constants that must match the textarea CSS exactly
+  const EDITOR_FONT_SIZE = 0.875;  // rem  (matches .editor-textarea font-size)
+  const EDITOR_LINE_HEIGHT = 1.6;  // unitless ratio
+  const EDITOR_PADDING_TOP = 16;   // px  (= 1rem at 16px root)
+
+  // ── Highlight mode ──
+  const PREF_KEY = 'xml_editor_highlight';
+  // Activat per defecte si no hi ha preferència guardada
+  let highlightMode: boolean = localStorage.getItem(PREF_KEY) !== 'false';
+
+  const hlPre   = document.getElementById('ex-highlight-pre') as HTMLPreElement | null;
+  const hlToggleBtn = document.getElementById('btn-hl-toggle');
+  const hlIcon  = document.getElementById('hl-icon');
+  const hlLabel = document.getElementById('hl-label');
+
+  function applyHighlightMode() {
+    if (!xmlEditor) return;
+    if (highlightMode) {
+      xmlEditor.style.color = 'transparent';
+      xmlEditor.style.caretColor = '#a8ff78';
+      xmlEditor.style.background = 'transparent';
+      if (hlPre) hlPre.style.display = 'block';
+      if (hlIcon) hlIcon.textContent = '🎨';
+      if (hlLabel) hlLabel.textContent = lang === 'ca' ? 'Resaltat' : 'Resaltado';
+      if (hlToggleBtn) (hlToggleBtn as HTMLElement).style.borderColor = 'var(--accent)';
+      if (hlToggleBtn) (hlToggleBtn as HTMLElement).style.color = 'var(--accent)';
+    } else {
+      xmlEditor.style.color = '#a8ff78';
+      xmlEditor.style.caretColor = '#a8ff78';
+      xmlEditor.style.background = 'var(--bg-code)';
+      if (hlPre) hlPre.style.display = 'none';
+      if (hlIcon) hlIcon.textContent = '🟢';
+      if (hlLabel) hlLabel.textContent = lang === 'ca' ? 'Verd' : 'Verde';
+      if (hlToggleBtn) (hlToggleBtn as HTMLElement).style.borderColor = 'var(--border)';
+      if (hlToggleBtn) (hlToggleBtn as HTMLElement).style.color = 'var(--text-muted)';
+    }
+  }
+
+  hlToggleBtn?.addEventListener('click', () => {
+    highlightMode = !highlightMode;
+    localStorage.setItem(PREF_KEY, String(highlightMode));
+    applyHighlightMode();
+    updateEditor();
+  });
+
+  applyHighlightMode();
+
+  function buildLineNumbers(count: number) {
+    if (!lineNumbers) return;
+    const lineH = EDITOR_FONT_SIZE * EDITOR_LINE_HEIGHT * 16; // px per line
+    let html = '';
+    for (let i = 1; i <= Math.max(count, 1); i++) {
+      html += `<div style="height:${lineH}px;line-height:${lineH}px;" class="gutter-line">${i}</div>`;
+    }
+    lineNumbers.innerHTML = html;
+  }
+
+  function syncGutterScroll() {
+    if (lineNumbers && xmlEditor) lineNumbers.scrollTop = xmlEditor.scrollTop;
+  }
+
+  // Debounce timer for expensive operations (highlight + live preview)
+  let _debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function updateEditor() {
+    if (!xmlEditor) return;
+    const count = xmlEditor.value.split('\n').length;
+    buildLineNumbers(count);
+
+    // ── Highlight overlay: update SYNCHRONOUSLY on every keystroke ──────────
+    // highlightXml() is a pure string operation (no DOM parsing) → fast enough
+    // to run on every input without blocking the UI thread.
+    if (highlightMode && hlPre) {
+      hlPre.innerHTML = highlightXml(xmlEditor.value) + '\n';
+      // Re-sync scroll after content change
+      hlPre.scrollTop = xmlEditor.scrollTop;
+      hlPre.scrollLeft = xmlEditor.scrollLeft;
+    }
+
+    // ── Live preview: debounced (uses DOMParser → expensive) ─────────────────
+    if (_debounceTimer !== null) clearTimeout(_debounceTimer);
+    _debounceTimer = setTimeout(() => {
+      updateLivePreview(xmlEditor.value);
+      _debounceTimer = null;
+    }, 150);
+  }
+
+  function updateLivePreview(code: string) {
+    if (!treePreview || !liveStatus) return;
+    const res = validateXml(code);
+    if (res.valid) {
+      liveStatus.className = 'badge badge-easy';
+      liveStatus.textContent = exTx.liveWellFormed;
+
+      const root = xmlToTree(code);
+      if (root) {
+        treePreview.innerHTML = renderTreeHtml(root);
+      } else {
+        treePreview.innerHTML = '<span style="color:var(--text-muted);">(Buit)</span>';
+      }
+    } else {
+      liveStatus.className = 'badge badge-hard';
+      liveStatus.textContent = exTx.liveSyntaxError;
+      const firstErr = res.errors[0];
+      const errMsg = lang === 'ca' ? firstErr.message : firstErr.messageEs;
+      const errLineLabel = lang === 'ca' ? 'Error a la línia' : 'Error en la línea';
+      treePreview.innerHTML = `
+        <div style="color:var(--red);background:rgba(239, 68, 68, 0.08);padding:0.75rem;border-radius:var(--radius-md);border:1px solid rgba(239, 68, 68, 0.2);">
+          <strong>${errLineLabel} ${firstErr.line}:</strong>
+          <div style="margin-top:0.25rem;font-size:0.8rem;">${errMsg}</div>
+        </div>
+      `;
+    }
+  }
+
+  function renderTreeHtml(node: XmlTreeNode, depth: number = 0): string {
+    const pad = depth * 16;
+    let attrStr = '';
+    for (const [k, v] of Object.entries(node.attributes)) {
+      attrStr += ` <span style="color:var(--amber);">${k}</span>=<span style="color:var(--code-str);">"${v}"</span>`;
+    }
+    let inner = '';
+    if (node.text) {
+      inner += `<div style="margin-left:${pad + 16}px;color:var(--text-secondary);font-size:0.8rem;">📝 "${node.text}"</div>`;
+    }
+    for (const ch of node.children) {
+      inner += renderTreeHtml(ch, depth + 1);
+    }
+    return `
+      <div style="margin-left:${pad}px;margin-bottom:0.2rem;">
+        <span style="color:var(--primary);font-weight:700;">&lt;${node.name}${attrStr}&gt;</span>
+      </div>
+      ${inner}
+    `;
+  }
+
+  if (xmlEditor) {
+    xmlEditor.addEventListener('input', updateEditor);
+    xmlEditor.addEventListener('scroll', () => {
+      syncGutterScroll();
+      // Sync highlight pre scroll position
+      if (highlightMode && hlPre) {
+        hlPre.scrollTop = xmlEditor.scrollTop;
+        hlPre.scrollLeft = xmlEditor.scrollLeft;
+      }
+    });
+    // Initial render: execute immediately without debounce
+    const initCount = xmlEditor.value.split('\n').length;
+    buildLineNumbers(initCount);
+    if (highlightMode && hlPre) {
+      hlPre.innerHTML = highlightXml(xmlEditor.value) + '\n';
+    }
+    updateLivePreview(xmlEditor.value);
+  }
+
+  // Buttons: Hint
+  const btnHint = document.getElementById('btn-hint');
+  const hintPanel = document.getElementById('hint-panel');
+  const hintText = document.getElementById('hint-text');
+  const hintsCountEl = document.getElementById('hints-count');
+  const scoreDisplay = document.getElementById('score-display');
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  btnHint?.addEventListener('click', () => {
+    if (hintsUsed < hints.length) {
+      hintsUsed++;
+      if (hintsCountEl) hintsCountEl.textContent = String(hintsUsed);
+      if (hintPanel && hintText) {
+        hintPanel.style.display = 'block';
+        hintText.innerHTML = hints.slice(0, hintsUsed).map((h: string, i: number) => `<p><strong>${exTx.hint} ${i + 1}:</strong> ${escapeHtml(h)}</p>`).join('');
+      }
+      // Deduct points
+      const remainingPoints = Math.max(Math.round(exercise.points * (1 - hintsUsed * 0.25)), 25);
+      if (scoreDisplay) scoreDisplay.textContent = String(remainingPoints);
+    }
+  });
+
+  // Buttons: Solution (Teacher Mode only)
+  const btnSolution = document.getElementById('btn-solution');
+  const solutionPanel = document.getElementById('solution-panel');
+  const solutionText = document.getElementById('solution-text');
+
+  function updateTeacherModeUI() {
+    const isTeacher = typeof window !== 'undefined' && (localStorage.getItem('xml_teacher_mode') === 'true' || localStorage.getItem('markdown_teacher_mode') === 'true');
+    if (btnSolution) {
+      btnSolution.style.display = isTeacher ? 'inline-flex' : 'none';
+    }
+    if (!isTeacher && solutionPanel) {
+      solutionPanel.style.display = 'none';
+    }
+  }
+
+  updateTeacherModeUI();
+  window.addEventListener('teacher-mode-changed', updateTeacherModeUI);
+
+  btnSolution?.addEventListener('click', () => {
+    const isTeacher = typeof window !== 'undefined' && (localStorage.getItem('xml_teacher_mode') === 'true' || localStorage.getItem('markdown_teacher_mode') === 'true');
+    if (!isTeacher) return;
+    if (solutionPanel && solutionText) {
+      solutionPanel.style.display = 'block';
+      solutionText.textContent = exercise.solution;
+      if (scoreDisplay) scoreDisplay.textContent = '0';
+    }
+    if (xmlEditor) {
+      xmlEditor.value = exercise.solution;
+      updateEditor();
+    }
+    if (exercise.type === 'multiple_choice' && exercise.correctOption) {
+      document.querySelectorAll('.mc-option').forEach((opt) => {
+        if (opt.getAttribute('data-opt-id') === exercise.correctOption) {
+          opt.classList.add('selected');
+        }
+      });
+      selectedOptionId = exercise.correctOption;
+    }
+  });
+
+  // Buttons: Reset
+  const btnReset = document.getElementById('btn-reset');
+  btnReset?.addEventListener('click', () => {
+    if (xmlEditor) {
+      xmlEditor.value = exercise.starterXml || '';
+      updateEditor();
+    }
+    document.querySelectorAll('.mc-option').forEach((b) => b.classList.remove('selected'));
+    selectedOptionId = '';
+    const feedbackPanel = document.getElementById('feedback-panel');
+    if (feedbackPanel) feedbackPanel.style.display = 'none';
+    if (hintPanel) hintPanel.style.display = 'none';
+    if (solutionPanel) solutionPanel.style.display = 'none';
+  });
+
+  // Buttons: Check
+  const btnCheck = document.getElementById('btn-check');
+  const feedbackPanel = document.getElementById('feedback-panel');
+  const feedbackContent = document.getElementById('feedback-content');
+
+  btnCheck?.addEventListener('click', () => {
+    const userXml = xmlEditor ? xmlEditor.value : '';
+    const result = evaluateXmlExercise(userXml, exercise, selectedOptionId);
+
+    if (!feedbackPanel || !feedbackContent) return;
+    feedbackPanel.style.display = 'block';
+
+    const msg = lang === 'ca' ? result.message_ca : result.message_es;
+
+    if (result.isCorrect) {
+      feedbackContent.style.background = 'rgba(22, 163, 74, 0.12)';
+      feedbackContent.style.border = '1px solid rgba(22, 163, 74, 0.35)';
+      feedbackContent.style.color = '#15803d';
+      feedbackContent.innerHTML = `
+        <div style="font-weight:700;font-size:1.05rem;margin-bottom:0.25rem;">🎉 ${msg}</div>
+        <div style="font-size:0.85rem;">${lang === 'ca' ? 'Has guanyat' : 'Has ganado'} <strong>${result.score} ${exTx.points}</strong>!</div>
+      `;
+
+      // Save progress
+      markExerciseCompleted(exercise.id, hintsUsed, result.score);
+    } else if (result.status === 'syntax_error') {
+      feedbackContent.style.background = 'rgba(239, 68, 68, 0.12)';
+      feedbackContent.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+      feedbackContent.style.color = '#b91c1c';
+      feedbackContent.innerHTML = `
+        <div style="font-weight:700;font-size:1.05rem;margin-bottom:0.25rem;">❌ ${msg}</div>
+        <div style="font-size:0.85rem;">Revisa que totes les etiquetes estiguin ben tancades i que el document tingui un únic element arrel.</div>
+      `;
+    } else if (result.status === 'almost') {
+      feedbackContent.style.background = 'rgba(217, 119, 6, 0.12)';
+      feedbackContent.style.border = '1px solid rgba(217, 119, 6, 0.35)';
+      feedbackContent.style.color = '#b45309';
+      feedbackContent.innerHTML = `
+        <div style="font-weight:700;font-size:1.05rem;margin-bottom:0.25rem;">⚠️ ${msg}</div>
+        <div style="font-size:0.85rem;">Hi ets molt a prop! Revisa els petits detalls.</div>
+      `;
+    } else {
+      feedbackContent.style.background = 'rgba(239, 68, 68, 0.12)';
+      feedbackContent.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+      feedbackContent.style.color = '#b91c1c';
+      feedbackContent.innerHTML = `
+        <div style="font-weight:700;font-size:1.05rem;margin-bottom:0.25rem;">❌ ${msg}</div>
+        <div style="font-size:0.85rem;">Revisa l'enunciat o consulta la pista si necessites ajuda.</div>
+      `;
+    }
+  });
+</script>

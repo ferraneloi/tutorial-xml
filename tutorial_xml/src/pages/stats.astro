@@ -1,0 +1,240 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Estadístiques" activePage="stats">
+  <div class="page-content" style="max-width: 1100px;">
+    <div style="margin-bottom:2rem;">
+      <h1 style="font-size:2rem;font-weight:800;margin-bottom:0.5rem;" id="stats-title">El teu progrés</h1>
+      <p style="color:var(--text-secondary);" id="stats-subtitle">Comprova el teu rendiment, punts acumulats i medalles desbloquejades.</p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid" style="margin-bottom:2.5rem;">
+      <div class="stat-card">
+        <span class="stat-value" id="val-points">0</span>
+        <span class="stat-label" id="lbl-points">Punts totals</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="val-exercises">0 / 30</span>
+        <span class="stat-label" id="lbl-exercises">Exercicis fets</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="val-chapters">0 / 6</span>
+        <span class="stat-label" id="lbl-chapters">Capítols completats</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="val-hints">0</span>
+        <span class="stat-label" id="lbl-hints">Pistes consultades</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Badges Section -->
+    <div style="margin-bottom:2rem;">
+      <h2 style="font-size:1.5rem;font-weight:700;margin-bottom:0.5rem;" id="badges-title">Medalles i Èxits</h2>
+      <p style="color:var(--text-secondary);" id="badges-subtitle">Supera exercicis i reptes per aconseguir totes les insígnies del curs.</p>
+    </div>
+
+    <div class="badges-grid" id="badges-container">
+      <!-- Injected by script -->
+    </div>
+
+    <div style="margin-top:3rem;padding:1.5rem;background:var(--surface-sunken);border:1px solid var(--border);border-radius:var(--radius-md);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h4 style="font-size:1rem;font-weight:700;margin-bottom:0.25rem;" id="reset-title">Reiniciar el progrés</h4>
+        <p style="font-size:0.85rem;color:var(--text-secondary);margin:0;" id="reset-desc">Vols tornar a començar tots els exercicis des de zero?</p>
+      </div>
+      <button class="btn btn-ghost" id="btn-reset-all" style="color:var(--red);border-color:var(--red);">
+        Reiniciar tot el progrés
+      </button>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getProgress, getCompletedCount } from '../utils/progress';
+  import { getLang } from '../utils/i18n';
+  import { CHAPTERS } from '../data/chapters';
+
+  const lang = getLang();
+  const progress = getProgress();
+  const completedCount = getCompletedCount();
+
+  const statsTx = {
+    ca: {
+      subtitle: 'Comprova el teu rendiment, punts acumulats i medalles desbloquejades.',
+      lblPoints: 'Punts totals',
+      lblExercises: 'Exercicis fets',
+      lblChapters: 'Cap\u00edtols completats',
+      lblHints: 'Pistes consultades',
+      badgesTitle: 'Medalles i \u00c8xits',
+      badgesSubtitle: 'Supera exercicis i reptes per aconseguir totes les ins\u00ednies del curs.',
+      resetTitle: 'Reiniciar el progr\u00e9s',
+      resetDesc: 'Vols tornar a comen\u00e7ar tots els exercicis des de zero?',
+      resetBtn: 'Reiniciar tot el progr\u00e9s',
+      unlocked: '\u2713 Desbloquejada',
+      locked: '\ud83d\udd12 Bloquejada',
+    },
+    es: {
+      subtitle: 'Comprueba tu rendimiento, puntos acumulados y medallas desbloqueadas.',
+      lblPoints: 'Puntos totales',
+      lblExercises: 'Ejercicios hechos',
+      lblChapters: 'Cap\u00edtulos completados',
+      lblHints: 'Pistas consultadas',
+      badgesTitle: 'Medallas y Logros',
+      badgesSubtitle: 'Supera ejercicios y retos para conseguir todas las insignias del curso.',
+      resetTitle: 'Reiniciar el progreso',
+      resetDesc: '\u00bfQuieres volver a empezar todos los ejercicios desde cero?',
+      resetBtn: 'Reiniciar todo el progreso',
+      unlocked: '\u2713 Desbloqueada',
+      locked: '\ud83d\udd12 Bloqueada',
+    },
+  };
+  const stx = statsTx[lang as 'ca' | 'es'] || statsTx.ca;
+
+  const statsSubtitleEl = document.getElementById('stats-subtitle');
+  if (statsSubtitleEl) statsSubtitleEl.textContent = stx.subtitle;
+  const lblPtsEl = document.getElementById('lbl-points');
+  if (lblPtsEl) lblPtsEl.textContent = stx.lblPoints;
+  const lblExEl = document.getElementById('lbl-exercises');
+  if (lblExEl) lblExEl.textContent = stx.lblExercises;
+  const lblChEl = document.getElementById('lbl-chapters');
+  if (lblChEl) lblChEl.textContent = stx.lblChapters;
+  const lblHintsEl = document.getElementById('lbl-hints');
+  if (lblHintsEl) lblHintsEl.textContent = stx.lblHints;
+  const badgesTitleEl = document.getElementById('badges-title');
+  if (badgesTitleEl) badgesTitleEl.textContent = stx.badgesTitle;
+  const badgesSubtitleEl = document.getElementById('badges-subtitle');
+  if (badgesSubtitleEl) badgesSubtitleEl.textContent = stx.badgesSubtitle;
+  const resetTitleEl = document.getElementById('reset-title');
+  if (resetTitleEl) resetTitleEl.textContent = stx.resetTitle;
+  const resetDescEl = document.getElementById('reset-desc');
+  if (resetDescEl) resetDescEl.textContent = stx.resetDesc;
+  const resetBtnEl = document.getElementById('btn-reset-all');
+  if (resetBtnEl) resetBtnEl.textContent = stx.resetBtn;
+
+  const BADGES = [
+    {
+      id: 'first_step',
+      icon: '🌱',
+      name_ca: 'Primer pas',
+      name_es: 'Primer paso',
+      desc_ca: 'Completa el teu primer exercici XML.',
+      desc_es: 'Completa tu primer ejercicio XML.',
+      unlocked: completedCount >= 1,
+    },
+    {
+      id: 'ch1_done',
+      icon: '🌐',
+      name_ca: 'Iniciat en XML',
+      name_es: 'Iniciado en XML',
+      desc_ca: 'Completa tots els exercicis del Capítol 1.',
+      desc_es: 'Completa todos los ejercicios del Capítulo 1.',
+      unlocked: [1, 2, 3, 4, 5].every((n) => progress.exercises[`ch1-ex${n}`]?.completed),
+    },
+    {
+      id: 'century',
+      icon: '⭐',
+      name_ca: 'Col·leccionista de punts',
+      name_es: 'Coleccionista de puntos',
+      desc_ca: 'Aconsegueix almenys 500 punts.',
+      desc_es: 'Consigue al menos 500 puntos.',
+      unlocked: (progress.totalPoints || 0) >= 500,
+    },
+    {
+      id: 'clean_coder',
+      icon: '🎯',
+      name_ca: 'Sense pistes',
+      name_es: 'Sin pistas',
+      desc_ca: 'Resol 5 exercicis sense demanar cap pista.',
+      desc_es: 'Resuelve 5 ejercicios sin pedir ninguna pista.',
+      unlocked: Object.values(progress.exercises).filter((e) => e.completed && (!e.hintsUsed || e.hintsUsed === 0)).length >= 5,
+    },
+    {
+      id: 'syntax_expert',
+      icon: '🛡️',
+      name_ca: 'Guardià de la sintaxi',
+      name_es: 'Guardián de la sintaxis',
+      desc_ca: 'Completa 15 exercicis del curs.',
+      desc_es: 'Completa 15 ejercicios del curso.',
+      unlocked: completedCount >= 15,
+    },
+    {
+      id: 'xml_master',
+      icon: '👑',
+      name_ca: 'Mestre XML',
+      name_es: 'Maestro XML',
+      desc_ca: 'Completa tots els 30 exercicis del curs.',
+      desc_es: 'Completa todos los 30 ejercicios del curso.',
+      unlocked: completedCount >= 30,
+    },
+  ];
+
+  // Update Stats values
+  const valPts = document.getElementById('val-points');
+  if (valPts) valPts.textContent = String(progress.totalPoints || 0);
+
+  const valEx = document.getElementById('val-exercises');
+  if (valEx) valEx.textContent = `${completedCount} / 30`;
+
+  let chDoneCount = 0;
+  CHAPTERS.forEach((ch) => {
+    const exIds = Array.from({ length: ch.exerciseCount }, (_, i) => `${ch.id}-ex${i + 1}`);
+    if (exIds.every((id) => progress.exercises[id]?.completed)) {
+      chDoneCount++;
+    }
+  });
+
+  const valCh = document.getElementById('val-chapters');
+  if (valCh) valCh.textContent = `${chDoneCount} / 6`;
+
+  const totalHints = Object.values(progress.exercises).reduce((acc, cur) => acc + (cur.hintsUsed || 0), 0);
+  const valHints = document.getElementById('val-hints');
+  if (valHints) valHints.textContent = String(totalHints);
+
+  // Render Badges
+  const container = document.getElementById('badges-container');
+  if (container) {
+    container.innerHTML = BADGES.map((b) => `
+      <div class="badge-card ${b.unlocked ? 'unlocked' : 'locked'}" style="padding:1.25rem;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:1rem;opacity:${b.unlocked ? '1' : '0.5'};">
+        <div style="font-size:2rem;line-height:1;">${b.icon}</div>
+        <div>
+          <div style="font-weight:700;font-size:1rem;color:var(--text-primary);">${lang === 'ca' ? b.name_ca : b.name_es}</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.2rem;">${lang === 'ca' ? b.desc_ca : b.desc_es}</div>
+          <div style="font-size:0.75rem;margin-top:0.35rem;font-weight:600;color:${b.unlocked ? 'var(--green)' : 'var(--text-muted)'};">
+            ${b.unlocked ? stx.unlocked : stx.locked}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Student Name Personalization
+  function updateStudentDisplay() {
+    const studentName = localStorage.getItem('xml_student_name') || localStorage.getItem('markdown_student_name') || '';
+    const titleEl = document.getElementById('stats-title');
+    if (titleEl) {
+      if (studentName) {
+        titleEl.textContent = lang === 'ca' ? `El progrés de ${studentName}` : `El progreso de ${studentName}`;
+      } else {
+        titleEl.textContent = lang === 'ca' ? 'El teu progrés' : 'Tu progreso';
+      }
+    }
+  }
+  updateStudentDisplay();
+  window.addEventListener('student-name-changed', updateStudentDisplay);
+
+  // Reset button
+  const resetBtn = document.getElementById('btn-reset-all');
+  resetBtn?.addEventListener('click', () => {
+    const confirmMsg = lang === 'ca'
+      ? 'Estàs segur que vols reiniciar tot el progrés? Es perdran tots els punts i exercicis completats.'
+      : '¿Estás seguro de que quieres reiniciar todo el progreso? Se perderán todos los puntos y ejercicios completados.';
+    if (confirm(confirmMsg)) {
+      localStorage.removeItem('xml_progress');
+      window.location.reload();
+    }
+  });
+</script>

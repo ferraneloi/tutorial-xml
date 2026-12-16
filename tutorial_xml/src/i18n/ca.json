@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "home": "Inici",
+    "chapters": "Capítols",
+    "validator": "Validador XML",
+    "reference": "Referència",
+    "stats": "Estadístiques"
+  },
+  "sidebar": {
+    "navTitle": "Navegació",
+    "progress": "Progrés",
+    "points": "Punts",
+    "completed": "Fets",
+    "course": "Curs interactiu"
+  },
+  "home": {
+    "title": "Aprèn XML",
+    "subtitle": "Domina la sintaxi bàsica d'XML, regles de correctesa i resol errors com un professional.",
+    "start": "Començar el curs",
+    "validator": "Validador XML",
+    "features": {
+      "chapters": "6 capítols estructurats",
+      "exercises": "30 exercicis pràctics",
+      "validator": "Validador tipus XMLCopyEditor",
+      "feedback": "Diagnòstic d'errors en català",
+      "gamification": "Sistema de punts i medalles"
+    },
+    "continue": "Continua on ho vas deixar",
+    "chapter": "Capítol",
+    "overview": "Contingut del curs"
+  },
+  "chapters": {
+    "title": "Capítols del curs",
+    "subtitle": "Selecciona un capítol per estudiar la teoria i resoldre els exercicis.",
+    "locked": "Bloquejat",
+    "completed": "Completat",
+    "current": "En curs",
+    "available": "Disponible",
+    "exercises": "exercicis",
+    "points": "Punts",
+    "progress": "Progrés del curs"
+  },
+  "validator": {
+    "title": "Validador de Sintaxi XML",
+    "subtitle": "Comprova si el teu document XML està ben format i troba errors de sintaxi a l'estil XMLCopyEditor.",
+    "validate": "Validar XML",
+    "format": "Formatar / Indentar",
+    "clear": "Netejar",
+    "copy": "Copiar",
+    "samples": "Exemples:",
+    "validDocument": "Document ben format",
+    "validDesc": "El document XML compleix totes les regles de sintaxi bàsiques i té un element arrel únic.",
+    "invalidDocument": "S'han trobat errors de sintaxi",
+    "treeView": "Arbre del Document",
+    "line": "Línia",
+    "col": "Columna",
+    "type": "Tipus d'error"
+  },
+  "exercise": {
+    "check": "Comprovar",
+    "hint": "Pista",
+    "solution": "Veure solució",
+    "reset": "Reiniciar",
+    "next": "Següent exercici",
+    "prev": "Exercici anterior",
+    "correct": "Correcte!",
+    "almost": "Gairebé!",
+    "incorrect": "Incorrecte",
+    "points": "punts",
+    "back": "Tornar",
+    "objective": "Objectiu del capítol"
+  },
+  "reference": {
+    "title": "Guia de Referència XML",
+    "subtitle": "Resum ràpid de les regles bàsiques de sintaxi XML."
+  },
+  "stats": {
+    "title": "El teu progrés",
+    "subtitle": "Segueix el teu aprenentatge i desbloqueja medalles."
+  }
+}

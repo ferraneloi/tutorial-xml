@@ -1,0 +1,288 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Referència XML" activePage="reference">
+  <div class="page-content" style="max-width: 1200px;">
+    <div style="margin-bottom:2rem;">
+      <h1 style="font-size:2rem;font-weight:800;margin-bottom:0.5rem;" id="ref-title">Guia de Referència XML</h1>
+      <p style="color:var(--text-secondary);" id="ref-subtitle">Resum exhaustiu de les regles de sintaxi essencials per crear documents XML ben formats.</p>
+    </div>
+
+    <!-- Search filter -->
+    <div style="margin-bottom:2rem;">
+      <input
+        type="text"
+        id="ref-search"
+        placeholder="Cercar regla o concepte (ex: atribut, entitat, arrel, CDATA)..."
+        style="width:100%;max-width:500px;padding:0.65rem 1rem;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:0.9rem;"
+      />
+    </div>
+
+    <div class="reference-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(340px, 1fr));gap:1.25rem;" id="ref-cards">
+      <!-- Card 1: Declaració XML -->
+      <div class="card ref-card" data-keywords="declaracio version encoding standalone proleg">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">📋</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">1. Declaració XML</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Indica que el fitxer és un document XML, la versió i opcionalment la codificació de caràcters. Ha d'anar a la línia 1, columna 1.
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Card 2: Element Arrel -->
+      <div class="card ref-card" data-keywords="arrel root element unic pare principal">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">🌳</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">2. Element Arrel Únic</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Tot document XML <strong>ha de tenir exactament un únic element arrel</strong> que conté tots els altres elements.
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;biblioteca&gt;
+  &lt;llibre&gt;...&lt;/llibre&gt;
+  &lt;llibre&gt;...&lt;/llibre&gt;
+&lt;/biblioteca&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Card 3: Etiquetes i Tancament -->
+      <div class="card ref-card" data-keywords="etiquetes tancament buit slash case sensitive majuscules">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">🏷️</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">3. Etiquetes i Sensibilitat</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Tota etiqueta oberta s'ha de tancar. XML distingeix entre majúscules i minúscules (<code>&lt;nom&gt;</code> ≠ <code>&lt;Nom&gt;</code>). Els elements buits usen <code>/&gt;</code>.
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;element&gt;Contingut&lt;/element&gt;
+&lt;elementBuit/&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Card 4: Imbricació Correcta -->
+      <div class="card ref-card" data-keywords="imbricacio anidamiento jerarquia ordre creuat">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">📐</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">4. Imbricació (Anidamiento)</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Els elements no es poden solapar. L'últim element que s'obre ha de ser el primer que es tanca (ordre LIFO).
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;!-- Correcte --&gt;
+&lt;a&gt;&lt;b&gt;Text&lt;/b&gt;&lt;/a&gt;
+
+&lt;!-- INCORRECTE: &lt;a&gt;&lt;b&gt;Text&lt;/a&gt;&lt;/b&gt; --&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Card 5: Atributs -->
+      <div class="card ref-card" data-keywords="atributs cometes valors duplicats propietats">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">🔖</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">5. Atributs entre Cometes</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Tots els valors d'atribut han d'anar obligatòriament entre cometes (<code>"..."</code> o <code>'...'</code>). No es pot repetir el mateix nom d'atribut en un sol element.
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;alumne id="A102" curs="1r-DAW"&gt;
+  &lt;nom&gt;Maria&lt;/nom&gt;
+&lt;/alumne&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Card 6: Entitats Predefinides -->
+      <div class="card ref-card" data-keywords="entitats especials ampersand menor major cometes apos escapar">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">🔣</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">6. Entitats Predefinides</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Caràcters reservats que cal substituir pel seu codi d'entitat:
+        </p>
+        <table class="data-table" style="font-size:0.8rem;margin:0;">
+          <thead>
+            <tr><th>Caràcter</th><th>Entitat</th><th>Significat</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>&lt;</code></td><td><code>&amp;lt;</code></td><td>Menor que (less than)</td></tr>
+            <tr><td><code>&gt;</code></td><td><code>&amp;gt;</code></td><td>Major que (greater than)</td></tr>
+            <tr><td><code>&amp;</code></td><td><code>&amp;amp;</code></td><td>Ampersand</td></tr>
+            <tr><td><code>"</code></td><td><code>&amp;quot;</code></td><td>Cometes dobles</td></tr>
+            <tr><td><code>'</code></td><td><code>&amp;apos;</code></td><td>Apòstrof</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Card 7: Seccions CDATA -->
+      <div class="card ref-card" data-keywords="cdata text sense parsejar codi script brut">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">📦</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">7. Seccions CDATA</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Blocs de text que l'analitzador XML no processa; ideals per incloure fragments de codi (JavaScript, HTML, SQL) sense haver d'escapar cada caràcter.
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;![CDATA[
+  if (x &lt; 10 &amp;&amp; y &gt; 5) &#123;
+    alert("Hola &lt;món&gt;");
+  &#125;
+]]&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Card 8: Comentaris -->
+      <div class="card ref-card" data-keywords="comentaris guions sintaxi notes">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">💬</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">8. Comentaris XML</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Comencen amb <code>&lt;!--</code> i acaben amb <code>--&gt;</code>. <strong>Prohibit:</strong> no poden contenir dos guions consecutius <code>--</code> a l'interior.
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;!-- Aquest comentari és vàlid --&gt;
+&lt;!-- INCORRECTE: &lt;!-- comentari -- doble --&gt; --&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Card 9: Noms Vàlids d'Elements -->
+      <div class="card ref-card" data-keywords="noms regles caracters lletres numeros guio baix espais">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:1.3rem;">🔡</span>
+          <h3 style="font-size:1.1rem;font-weight:700;">9. Regles per a Noms</h3>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.75rem;">
+          Els noms d'elements i atributs han de començar per una lletra o guió baix (<code>_</code>), mai per un número ni símbol de puntuació. No poden contenir espais.
+        </p>
+        <div class="theory-code" style="margin:0;">
+          <pre><code>&lt;!-- Vàlids --&gt;
+&lt;element1&gt; &lt;primer_nom&gt; &lt;_ident&gt;
+
+&lt;!-- NO vàlids --&gt;
+&lt;1element&gt; &lt;primer nom&gt; &lt;nom:cognom&gt;</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getLang } from '../utils/i18n';
+
+  const lang = getLang();
+
+  const refTx = {
+    ca: {
+      title: 'Guia de Refer\u00e8ncia XML',
+      subtitle: 'Resum exhaustiu de les regles de sintaxi essencials per crear documents XML ben formats.',
+      searchPlaceholder: 'Cercar regla o concepte (ex: atribut, entitat, arrel, CDATA)...',
+    },
+    es: {
+      title: 'Gu\u00eda de Referencia XML',
+      subtitle: 'Resumen exhaustivo de las reglas de sintaxis esenciales para crear documentos XML bien formados.',
+      searchPlaceholder: 'Buscar regla o concepto (ej: atributo, entidad, ra\u00edz, CDATA)...',
+    },
+  };
+
+  const rtx = refTx[lang as 'ca' | 'es'] || refTx.ca;
+
+  // Header translations
+  const refTitleEl = document.getElementById('ref-title');
+  if (refTitleEl) refTitleEl.textContent = rtx.title;
+  const refSubEl = document.getElementById('ref-subtitle');
+  if (refSubEl) refSubEl.textContent = rtx.subtitle;
+  const searchInput = document.getElementById('ref-search') as HTMLInputElement;
+  if (searchInput) searchInput.placeholder = rtx.searchPlaceholder;
+
+  // Card translations — only applied when lang === 'es'
+  if (lang === 'es') {
+    const cardData = [
+      {
+        h3: '1. Declaraci\u00f3n XML',
+        p: 'Indica que el archivo es un documento XML, la versi\u00f3n y opcionalmente la codificaci\u00f3n de caracteres. Debe ir en la l\u00ednea 1, columna 1.',
+      },
+      {
+        h3: '2. Elemento Ra\u00edz \u00danico',
+        p: 'Todo documento XML <strong>debe tener exactamente un \u00fanico elemento ra\u00edz</strong> que contiene todos los dem\u00e1s elementos.',
+      },
+      {
+        h3: '3. Etiquetas y Sensibilidad',
+        p: 'Toda etiqueta abierta debe cerrarse. XML distingue entre may\u00fasculas y min\u00fasculas (<code>&lt;nom&gt;</code> \u2260 <code>&lt;Nom&gt;</code>). Los elementos vac\u00edos usan <code>/&gt;</code>.',
+      },
+      {
+        h3: '4. Anidamiento (Anidamiento)',
+        p: 'Los elementos no se pueden solapar. El \u00faltimo elemento que se abre debe ser el primero que se cierra (orden LIFO).',
+      },
+      {
+        h3: '5. Atributos entre Comillas',
+        p: 'Todos los valores de atributo deben ir obligatoriamente entre comillas (<code>"..."</code> o <code>\'...\'</code>). No se puede repetir el mismo nombre de atributo en un solo elemento.',
+      },
+      {
+        h3: '6. Entidades Predefinidas',
+        p: 'Caracteres reservados que hay que sustituir por su c\u00f3digo de entidad:',
+      },
+      {
+        h3: '7. Secciones CDATA',
+        p: 'Bloques de texto que el analizador XML no procesa; ideales para incluir fragmentos de c\u00f3digo (JavaScript, HTML, SQL) sin tener que escapar cada car\u00e1cter.',
+      },
+      {
+        h3: '8. Comentarios XML',
+        p: 'Empiezan con <code>&lt;!--</code> y terminan con <code>--&gt;</code>. <strong>Prohibido:</strong> no pueden contener dos guiones consecutivos <code>--</code> en el interior.',
+      },
+      {
+        h3: '9. Reglas para Nombres',
+        p: 'Los nombres de elementos y atributos deben comenzar por una letra o gui\u00f3n bajo (<code>_</code>), nunca por un n\u00famero ni s\u00edmbolo de puntuaci\u00f3n. No pueden contener espacios.',
+      },
+    ];
+
+    const cards = document.querySelectorAll('.ref-card');
+    cards.forEach((card, i) => {
+      if (!cardData[i]) return;
+      const h3 = card.querySelector('h3');
+      if (h3) h3.textContent = cardData[i].h3;
+      const p = card.querySelector('p');
+      if (p) p.innerHTML = cardData[i].p;
+      // Translate entity table headers (card 6, index 5)
+      if (i === 5) {
+        const ths = card.querySelectorAll('th');
+        if (ths.length >= 3) {
+          ths[0].textContent = 'Car\u00e1cter';
+          ths[1].textContent = 'Entidad';
+          ths[2].textContent = 'Significado';
+        }
+        const tds = card.querySelectorAll('tbody tr');
+        const meanings = ['Menor que', 'Mayor que', 'Ampersand', 'Comillas dobles', 'Ap\u00f3strofo'];
+        tds.forEach((tr, j) => {
+          const lastTd = tr.querySelector('td:last-child');
+          if (lastTd && meanings[j]) lastTd.textContent = meanings[j];
+        });
+      }
+    });
+  }
+
+  const cards = document.querySelectorAll('.ref-card');
+
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.toLowerCase().trim();
+    cards.forEach((card) => {
+      const el = card as HTMLElement;
+      const text = el.textContent?.toLowerCase() || '';
+      const kw = el.dataset.keywords?.toLowerCase() || '';
+      if (!q || text.includes(q) || kw.includes(q)) {
+        el.style.display = 'block';
+      } else {
+        el.style.display = 'none';
+      }
+    });
+  });
+</script>

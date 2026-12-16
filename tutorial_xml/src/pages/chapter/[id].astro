@@ -1,0 +1,241 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CHAPTERS, getChapter } from '../../data/chapters';
+import { getExercisesByChapter } from '../../data/exercises';
+import { getChapterTheory } from '../../data/theory';
+
+export function getStaticPaths() {
+  return CHAPTERS.map((ch) => ({ params: { id: ch.id } }));
+}
+
+const { id } = Astro.params;
+const chapter = getChapter(id!);
+const exercises = getExercisesByChapter(id!);
+const theory = getChapterTheory(id!);
+
+if (!chapter) {
+  return Astro.redirect('/chapters');
+}
+---
+
+<BaseLayout title={`Capítol ${chapter.number}: ${chapter.title_ca}`} activePage="chapters">
+  <div class="page-content" style="max-width: 1100px;">
+    <!-- Back link -->
+    <a href="/chapters" class="btn btn-ghost btn-sm" style="margin-bottom:1.5rem;display:inline-flex;" id="back-btn">
+      ← Tots els capítols
+    </a>
+
+    <!-- Chapter Hero -->
+    <div class="chapter-hero" style={`border-color: ${chapter.color}44;`}>
+      <div class="chapter-hero-icon" aria-hidden="true">{chapter.icon}</div>
+      <div>
+        <div class="chapter-hero-number" id="ch-num">Capítol {chapter.number}</div>
+        <h1 class="chapter-hero-title" id="ch-title">{chapter.title_ca}</h1>
+        <p class="chapter-hero-desc" id="ch-desc">{chapter.description_ca}</p>
+      </div>
+    </div>
+
+    <!-- Objective Box -->
+    <div class="concept-box" style="margin-bottom:2rem;">
+      <div class="concept-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;color:var(--primary);"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+        <span id="objective-label">Objectiu del capítol</span>
+      </div>
+      <p id="ch-objective" style="color:var(--text-secondary);line-height:1.7;margin:0;">
+        {chapter.objective_ca}
+      </p>
+    </div>
+
+    <!-- Theory Content Sections -->
+    {theory && theory.sections.length > 0 && (
+      <div style="margin-bottom:2.5rem;">
+        <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;" id="theory-title">
+          <span>📖</span> Teoria del capítol
+        </h2>
+        <div style="display:flex;flex-direction:column;gap:1.25rem;">
+          {theory.sections.map((sec, idx) => (
+            <div class="card" style="padding:1.5rem;background:var(--surface);">
+              <h3 style="font-size:1.1rem;font-weight:700;color:var(--primary);margin-bottom:0.75rem;" data-sec-title={idx}>
+                {sec.title_ca}
+              </h3>
+              <div class="theory-content" data-sec-ca={idx} set:html={sec.content_ca}></div>
+              <div class="theory-content" data-sec-es={idx} style="display:none;" set:html={sec.content_es}></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- Exercise List -->
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h2 style="font-size:1.3rem;font-weight:700;display:flex;align-items:center;gap:0.5rem;" id="exercises-label">
+          <span>✏️</span> Exercicis pràctics
+        </h2>
+        <span style="font-size:0.85rem;color:var(--text-muted);" id="exercises-prog">
+          5 exercicis
+        </span>
+      </div>
+
+      <div class="exercises-list">
+        {exercises.map((exercise) => (
+          <a
+            href={`/exercise/${exercise.id}`}
+            class="exercise-row"
+            data-exercise-id={exercise.id}
+            aria-label={`Exercici ${exercise.number}`}
+          >
+            <div class="exercise-row-info">
+              <div class="exercise-row-num" aria-hidden="true">{exercise.number}</div>
+              <div>
+                <div class="exercise-row-title" data-ex-title={exercise.id}>{exercise.title_ca}</div>
+                <div class="exercise-row-type" data-ex-type={exercise.type} data-ex-type-id={exercise.id}>{exercise.type}</div>
+              </div>
+            </div>
+            <div class="exercise-row-actions">
+              <span class={`badge badge-${exercise.difficulty}`} data-diff-id={exercise.id}>
+                {exercise.difficulty}
+              </span>
+              <span class="exercise-status" data-ex-status={exercise.id}></span>
+              <span style="color:var(--text-muted);font-size:1rem;" aria-hidden="true">→</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<div
+  id="chapter-data"
+  data-chapter-id={chapter.id}
+  data-chapter-number={chapter.number}
+  data-title-ca={chapter.title_ca}
+  data-title-es={chapter.title_es}
+  data-desc-ca={chapter.description_ca}
+  data-desc-es={chapter.description_es}
+  data-obj-ca={chapter.objective_ca}
+  data-obj-es={chapter.objective_es}
+  style="display:none;"
+></div>
+
+<script>
+  import { getProgress, getExerciseProgress, isChapterAccessible } from '../../utils/progress';
+  import { getLang } from '../../utils/i18n';
+  import { getExercisesByChapter } from '../../data/exercises';
+
+  const dataEl = document.getElementById('chapter-data') as HTMLElement;
+  const chapterId = dataEl?.dataset.chapterId || '';
+  const chapterNumber = Number(dataEl?.dataset.chapterNumber || 1);
+
+  // Access guard
+  (function checkAccess() {
+    try {
+      if (!isChapterAccessible(chapterId)) {
+        const content = document.querySelector('.page-content') as HTMLElement;
+        if (content) content.style.display = 'none';
+        window.location.replace('/chapters?locked=' + encodeURIComponent(chapterId));
+      }
+    } catch { /* ignore */ }
+  })();
+
+  const lang = getLang() as 'ca' | 'es';
+  const progress = getProgress();
+  const exercises = getExercisesByChapter(chapterId);
+
+  const texts = {
+    ca: {
+      back: '← Tots els capítols',
+      chapter: 'Capítol',
+      objective: 'Objectiu del capítol',
+      theoryTitle: 'Teoria del capítol',
+      exercisesLabel: 'Exercicis pràctics',
+      types: {
+        write: 'Escriu XML',
+        fix_errors: 'Troba i corregeix errors',
+        complete: 'Completa el document',
+        multiple_choice: 'Test d\'opció múltiple',
+      },
+      difficulty: { easy: 'Fàcil', medium: 'Mitjà', hard: 'Difícil' },
+    },
+    es: {
+      back: '← Todos los capítulos',
+      chapter: 'Capítulo',
+      objective: 'Objetivo del capítulo',
+      theoryTitle: 'Teoría del capítulo',
+      exercisesLabel: 'Ejercicios prácticos',
+      types: {
+        write: 'Escribe XML',
+        fix_errors: 'Encuentra y corrige errores',
+        complete: 'Completa el documento',
+        multiple_choice: 'Test de opción múltiple',
+      },
+      difficulty: { easy: 'Fácil', medium: 'Medio', hard: 'Difícil' },
+    },
+  };
+
+  const tx = texts[lang] || texts.ca;
+
+  const backBtn = document.getElementById('back-btn');
+  if (backBtn) backBtn.textContent = tx.back;
+
+  const chNum = document.getElementById('ch-num');
+  if (chNum) chNum.textContent = `${tx.chapter} ${chapterNumber}`;
+
+  const chTitle = document.getElementById('ch-title');
+  if (chTitle) chTitle.textContent = lang === 'ca' ? dataEl.dataset.titleCa || '' : dataEl.dataset.titleEs || '';
+
+  const chDesc = document.getElementById('ch-desc');
+  if (chDesc) chDesc.textContent = lang === 'ca' ? dataEl.dataset.descCa || '' : dataEl.dataset.descEs || '';
+
+  const objLabel = document.getElementById('objective-label');
+  if (objLabel) objLabel.textContent = tx.objective;
+
+  const chObj = document.getElementById('ch-objective');
+  if (chObj) chObj.textContent = lang === 'ca' ? dataEl.dataset.objCa || '' : dataEl.dataset.objEs || '';
+
+  const tTitle = document.getElementById('theory-title');
+  if (tTitle) tTitle.innerHTML = `<span>📖</span> ${tx.theoryTitle}`;
+
+  const exLabel = document.getElementById('exercises-label');
+  if (exLabel) exLabel.innerHTML = `<span>✏️</span> ${tx.exercisesLabel}`;
+
+  // Toggle theory lang
+  document.querySelectorAll('[data-sec-ca]').forEach((el) => {
+    (el as HTMLElement).style.display = lang === 'ca' ? 'block' : 'none';
+  });
+  document.querySelectorAll('[data-sec-es]').forEach((el) => {
+    (el as HTMLElement).style.display = lang === 'es' ? 'block' : 'none';
+  });
+
+  // Exercises titles, types and progress
+  let completedCount = 0;
+  exercises.forEach((ex) => {
+    const titleEl = document.querySelector(`[data-ex-title="${ex.id}"]`);
+    if (titleEl) titleEl.textContent = lang === 'ca' ? ex.title_ca : ex.title_es;
+
+    const typeEl = document.querySelector(`[data-ex-type-id="${ex.id}"]`);
+    if (typeEl) typeEl.textContent = (tx.types as Record<string, string>)[ex.type] || ex.type;
+
+    const diffEl = document.querySelector(`[data-diff-id="${ex.id}"]`);
+    if (diffEl) diffEl.textContent = (tx.difficulty as Record<string, string>)[ex.difficulty] || ex.difficulty;
+
+    const exProg = getExerciseProgress(ex.id);
+    const statusEl = document.querySelector(`[data-ex-status="${ex.id}"]`);
+    const rowEl = document.querySelector(`[data-exercise-id="${ex.id}"]`);
+    if (exProg?.completed) {
+      completedCount++;
+      if (statusEl) {
+        statusEl.textContent = `✓ ${exProg.pointsEarned} pts`;
+        statusEl.style.color = 'var(--green)';
+        statusEl.style.fontWeight = '700';
+      }
+      rowEl?.classList.add('completed');
+    }
+  });
+
+  const progEl = document.getElementById('exercises-prog');
+  if (progEl) {
+    progEl.textContent = `${completedCount}/${exercises.length} completats`;
+  }
+</script>

@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "home": "Inicio",
+    "chapters": "Capítulos",
+    "validator": "Validador XML",
+    "reference": "Referencia",
+    "stats": "Estadísticas"
+  },
+  "sidebar": {
+    "navTitle": "Navegación",
+    "progress": "Progreso",
+    "points": "Puntos",
+    "completed": "Completados",
+    "course": "Curso interactivo"
+  },
+  "home": {
+    "title": "Aprende XML",
+    "subtitle": "Domina la sintaxis básica de XML, reglas de corrección y resuelve errores como un profesional.",
+    "start": "Comenzar el curso",
+    "validator": "Validador XML",
+    "features": {
+      "chapters": "6 capítulos estructurados",
+      "exercises": "30 ejercicios prácticos",
+      "validator": "Validador tipo XMLCopyEditor",
+      "feedback": "Diagnóstico de errores detallado",
+      "gamification": "Sistema de puntos y medallas"
+    },
+    "continue": "Continúa donde lo dejaste",
+    "chapter": "Capítulo",
+    "overview": "Contenido del curso"
+  },
+  "chapters": {
+    "title": "Capítulos del curso",
+    "subtitle": "Selecciona un capítulo para estudiar la teoría y resolver los ejercicios.",
+    "locked": "Bloqueado",
+    "completed": "Completado",
+    "current": "En curso",
+    "available": "Disponible",
+    "exercises": "ejercicios",
+    "points": "Puntos",
+    "progress": "Progreso del curso"
+  },
+  "validator": {
+    "title": "Validador de Sintaxis XML",
+    "subtitle": "Comprueba si tu documento XML está bien formado y encuentra errores de sintaxis al estilo XMLCopyEditor.",
+    "validate": "Validar XML",
+    "format": "Formatear / Indentar",
+    "clear": "Limpiar",
+    "copy": "Copiar",
+    "samples": "Ejemplos:",
+    "validDocument": "Documento bien formado",
+    "validDesc": "El documento XML cumple todas las reglas de sintaxis básicas y tiene un elemento raíz único.",
+    "invalidDocument": "Se han encontrado errores de sintaxis",
+    "treeView": "Árbol del Documento",
+    "line": "Línea",
+    "col": "Columna",
+    "type": "Tipo de error"
+  },
+  "exercise": {
+    "check": "Comprobar",
+    "hint": "Pista",
+    "solution": "Ver solución",
+    "reset": "Reiniciar",
+    "next": "Siguiente ejercicio",
+    "prev": "Ejercicio anterior",
+    "correct": "¡Correcto!",
+    "almost": "¡Casi!",
+    "incorrect": "Incorrecto",
+    "points": "puntos",
+    "back": "Volver",
+    "objective": "Objetivo del capítulo"
+  },
+  "reference": {
+    "title": "Guía de Referencia XML",
+    "subtitle": "Resumen rápido de las reglas básicas de sintaxis XML."
+  },
+  "stats": {
+    "title": "Tu progreso",
+    "subtitle": "Sigue tu aprendizaje y desbloquea medallas."
+  }
+}
